@@ -37,8 +37,8 @@ Pipeline ist dort eine Python-Datei, eine DAG.
 Terraform, dbt und Airflow sind keine Produkte von Google. Es gibt sie in jeder Cloud, und
 viele Firmen arbeiten mit dieser Kombination. Die Dateien von heute gelten nur für Google
 Cloud, der Ablauf ist überall derselbe. Was die drei Programme sind und wozu man sie braucht,
-steht in je einem Exkurs von fünf Minuten: [Terraform](EXKURS-TERRAFORM.md),
-[dbt](EXKURS-DBT.md) und [Airflow](EXKURS-AIRFLOW.md).
+steht in je einem Exkurs: [Terraform](EXKURS-TERRAFORM.md), [dbt](EXKURS-DBT.md) und
+[Airflow](EXKURS-AIRFLOW.md).
 
 Ein einzelner Befehl legt heute 17 Ressourcen an. Er ist trotzdem nur ein Schritt in einem
 Lebenszyklus: beschreiben, planen, anwenden, laufen lassen, ändern, Abweichungen finden,

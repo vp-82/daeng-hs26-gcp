@@ -12,8 +12,8 @@ Dafür kommen heute drei Dinge dazu: eine Transformation mit dbt, die du diesmal
 sondern aus einer Spezifikation erzeugen lässt. Ein Workflow, der Ingest, Prüfung und
 Transformation verbindet, mit einer Schranke dazwischen. Und ein Alarm.
 
-Was dbt ist und wozu man es braucht, steht im [Exkurs: dbt](EXKURS-DBT.md), in fünf Minuten
-und an einem Beispiel mit zwei Tabellen.
+Was dbt ist und wozu man es braucht, steht im [Exkurs: dbt](EXKURS-DBT.md), an einem
+Beispiel mit zwei Tabellen. Für diese Lektion genügt der Teil bis "Was dbt daraus macht".
 
 Wie die Spezifikation zur Transformation in einem Team aussähe, steht in
 [SPEC-IM-TEAM.md](SPEC-IM-TEAM.md). Lies das vor oder nach der Lektion, es erklärt, warum

@@ -34,6 +34,15 @@ Ein Exkurs erklärt ein Programm, das eine Lektion benutzt und nicht selbst einf
 `docs/EXKURS-NAME.md`. Er hat keine Schritte, keine Prompts und keine Kästen, und er ist in
 fünf Minuten gelesen, höchstens rund 150 Zeilen.
 
+Läuft ein Programm durch mehrere Lektionen, wie dbt, darf der Exkurs tiefer gehen. Dann
+folgen nach dem Beispiel Abschnitte zum Nachschlagen, jeder mit einer Tabelle und einer
+Spalte "Im Kurs", und ein Abschnitt mit einer Zeile pro Lektion. Der erste Absatz sagt, bis
+wohin man für die erste Lektion lesen muss. Höchstens rund 300 Zeilen.
+
+Ein Exkurs erklärt einen Begriff vollständig genug, dass er später nicht korrigiert werden
+muss. "Ein dbt-Modell ist eine Datei mit einem `SELECT`" ist zu kurz, wenn zum dbt-Modell
+auch Konfiguration, Tests und Abhängigkeiten gehören.
+
 | Abschnitt | Inhalt |
 |---|---|
 | Wozu | das Problem, das das Programm löst, als Tabelle: ohne und mit |
