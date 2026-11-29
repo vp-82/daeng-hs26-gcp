@@ -590,12 +590,14 @@ Checkpoint: Regel steht wieder auf `< 1000000`, `git diff` zeigt eine geänderte
 
 ---
 
-## 7. Was in der Tabelle steht
+## 7. Der Nachweis, und was er kostet
 
-**Warum.** Die Zeile in `ops.incidents` ist mehr als die Diagnose. Sie hält fest, was der
-Agent gelesen hat, in welcher Reihenfolge, wie lange es dauerte und was es gekostet hat. Das
-ist der Teil, den ein Team braucht, wenn es einem Agenten vertrauen will: nicht ob er recht
-hatte, sondern woher er es weiss.
+**Warum.** Die Pipeline braucht jetzt elf Minuten, bis der zweite Vorfall sichtbar wird, und
+die gehören dem Teil der Zeile, den du in Schritt 5 übersprungen hast. In Schritt 5 hast du
+gelesen, was der Agent gefunden hat. Hier liest du, woher er es weiss: welche Werkzeuge er
+in welcher Reihenfolge aufgerufen hat, was jedes zurückgab, wie lange es dauerte und was es
+gekostet hat. Das ist der Teil, den ein Team braucht, bevor es einem Agenten vertraut, nicht
+ob er recht hatte, sondern ob man es nachprüfen kann.
 
 Prompt:
 
