@@ -691,12 +691,12 @@ an. Acht Minuten.
 
 Diese Triage dauert länger, drei bis acht Minuten, mit fünfzehn bis zwanzig
 Werkzeugaufrufen. Der Agent sucht. Er liest den Scan (Regel `trip-id-unique-per-version`,
-Duplikate in einer Partition), die Partitionen (die neueste hat 5.2 Millionen Zeilen, die
-anderen 2.6), die Audit-Logs von Workflow, Scan und Jobs (ein Deploy von `ingest-gtfs` durch
-dein Konto, kurz vor dem Lauf), die Builds (einer, für `ingest-gtfs`), die Executions des
-Ingest-Jobs und deren Logzeilen (der Job meldet 2.6 Millionen geladene Zeilen, wie immer),
-und schliesslich die Load-Jobs (`get_load_jobs`: der letzte mit `WRITE_APPEND`, alle vorigen
-mit `WRITE_TRUNCATE`).
+Duplikate in einer Partition), die Partitionen (die neueste hat genau doppelt so viele
+Zeilen, wie der Job geladen hat, die anderen 2.6 Millionen), die Audit-Logs von Workflow,
+Scan und Jobs (ein Deploy von `ingest-gtfs` durch dein Konto, kurz vor dem Lauf), die Builds
+(einer, für `ingest-gtfs`), die Executions des Ingest-Jobs und deren Logzeilen (der Job
+meldet 2.6 Millionen geladene Zeilen, wie immer), und schliesslich die Load-Jobs
+(`get_load_jobs`: der letzte mit `WRITE_APPEND`, alle vorigen mit `WRITE_TRUNCATE`).
 
 Was der Agent finden sollte: Kategorie `Code-Änderung`, Konfidenz `hoch` oder `mittel`. In
 den Fakten: Duplikate in der neuesten Partition, doppelte Zeilenzahl, ein Deploy des
@@ -705,10 +705,13 @@ Schluss: Das neue Image hängt an statt zu ersetzen, deshalb liegt die Version d
 Vorschlag: den Ingest-Job aus dem bekannten Code neu deployen und den Workflow einmal laufen
 lassen, weil `WRITE_TRUNCATE` die Partition dann ersetzt. Nicht: die Duplikate löschen.
 
-Konfidenz `mittel` ist hier richtig, auch wenn die Diagnose stimmt. Die Codeänderung selbst
-hat der Agent nicht gelesen, er hat den Schreibmodus des Load-Jobs gelesen und den Deploy,
-und das Dazwischen ist ein Schluss. Dass er das als Schluss ausweist und nicht als Fakt, ist
-die Regel aus dem Schema, und sie ist wichtiger als die Kategorie.
+Die Konfidenz ist hier `hoch` oder `mittel`, und beides lässt sich verteidigen. Gelesen
+hat der Agent die Wirkung (der Load-Job schreibt mit `WRITE_APPEND`) und den Zeitpunkt (der
+Deploy kurz davor). Die Codeänderung selbst hat er nicht gelesen, das Dazwischen ist ein
+Schluss. Wer `hoch` sagt, stützt sich auf Wirkung und Zeitpunkt, wer `mittel` sagt, darauf,
+dass die Ursache nur erschlossen ist. Wichtiger als der Wert ist, dass der Schluss in
+`schluesse` steht und nicht in `fakten`. Das ist die Regel aus dem Schema, und sie ist es,
+die ein Mensch nachprüfen kann.
 
 Und der Vorschlag: In einem Probelauf während der Entwicklung schlug der Agent hier auch
 vor, die doppelten Zeilen zu bereinigen. Das wäre Handarbeit mit `DELETE` auf einer
