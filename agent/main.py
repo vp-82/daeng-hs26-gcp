@@ -1,14 +1,14 @@
 """Triage-Agent: untersucht eine fehlgeschlagene Execution des Workflows und schreibt eine Diagnose.
 
 Aufruf: python main.py <execution-id>        eine Diagnose, eine Zeile in ops.incidents
-        python main.py --selftest             jedes Werkzeug einmal, zeigt fehlende Rollen
+        python main.py --selftest             jedes Tool einmal, zeigt fehlende Rollen
 
 Der Agent liest, schliesst und schlägt vor. Er führt nichts aus, und er hat dafür auch kein
-Werkzeug. Die eine Schreiboperation, die Zeile in ops.incidents, macht dieses Programm, nicht
+Tool. Die eine Schreiboperation, die Zeile in ops.incidents, macht dieses Programm, nicht
 das Modell.
 
-Vier Teile, in dieser Reihenfolge: die Diagnose als Schema, die Anweisung an das Modell, der
-Agent mit seinen Werkzeugen, und der Lauf, der am Ende die Zeile schreibt.
+Vier Teile, in dieser Reihenfolge: die Diagnose als Schema, die Instruction an das Modell, der
+Agent mit seinen Tools, und der Lauf, der am Ende die Zeile schreibt.
 """
 
 import asyncio
@@ -39,35 +39,35 @@ REGION = tools.REGION
 MODEL = os.environ.get("MODEL", "gemini-3.8-flash")
 OPS_DATASET = os.environ.get("OPS_DATASET", "ops")
 # Obergrenze für Modellaufrufe pro Diagnose. Ein Vorfall braucht 5 bis 20, die Grenze schützt
-# vor einer Schleife, nicht vor Kosten: die entstehen durch die Werkzeugantworten im Prompt.
+# vor einer Schleife, nicht vor Kosten: die entstehen durch die Tool-Antworten im Prompt.
 MAX_LLM_CALLS = int(os.environ.get("MAX_LLM_CALLS", "30"))
 # Zeitbudget für den Lauf des Modells, in Sekunden. Läuft es ab, schreibt der Job trotzdem
 # eine Zeile (Kategorie unklar, mit dem, was er bis dahin gelesen hat), statt am Task-Timeout
 # des Jobs still zu sterben. Muss unter dem Task-Timeout des Cloud-Run-Jobs liegen.
 TIME_BUDGET_SECONDS = int(os.environ.get("TIME_BUDGET_SECONDS", "600"))
 
-# Das SDK warnt bei jeder Antwort mit einem Werkzeugaufruf, dass sie keinen Text enthält.
+# Das SDK warnt bei jeder Antwort mit einem Tool Call, dass sie keinen Text enthält.
 # Das ist hier der Normalfall, die Zeile hat keinen Wert.
 logging.getLogger("google_genai.types").setLevel(logging.ERROR)
 
 
 # 1. Die Diagnose. Das Modell muss genau diese Felder füllen, mit genau diesen Werten.
-#    Eine Kategorie aus sechs, die Fakten getrennt von den Schlüssen, und die Konfidenz darf
-#    nur hoch sein, wenn die Ursache gelesen wurde, nicht erschlossen.
+#    Eine Kategorie aus sechs, die Fakten getrennt von den Schlussfolgerungen, und die
+#    Konfidenz darf nur hoch sein, wenn die Ursache gelesen wurde, nicht erschlossen.
 class Diagnose(BaseModel):
     category: Literal["Konfigurationsfehler", "Code-Änderung", "Regel zu streng",
                       "Berechtigung", "Daten geändert", "unklar"]
     what_happened: str = Field(description="Was geschah, in zwei bis drei Sätzen: welcher Schritt, welcher Job, welche Meldung")
     where_to_look: list[str] = Field(description="Wo ein Mensch nachschaut: Execution, Logfilter, Tabelle, Scan")
-    facts: list[str] = Field(description='Gelesene Fakten, jeder Eintrag "Fakt (Werkzeug)"')
-    inferences: list[str] = Field(description="Schlüsse, die aus den Fakten folgen, aber nicht gelesen wurden")
+    facts: list[str] = Field(description='Gelesene Fakten, jeder Eintrag "Fakt (Tool)"')
+    inferences: list[str] = Field(description="Schlussfolgerungen, die aus den Fakten folgen, aber nicht gelesen wurden")
     cause: str = Field(description="Die Ursache in einem Satz")
     proposed_fix: str = Field(description="Die vorgeschlagene Massnahme, als Vorschlag an einen Menschen")
     confidence: Literal["hoch", "mittel", "tief"] = Field(
         description="hoch nur, wenn die Ursache selbst in facts steht, nicht nur in inferences")
 
 
-# 2. Die Anweisung. Sie beschreibt das Vorgehen eines Menschen bei einem Vorfall, nicht die
+# 2. Die Instruction. Sie beschreibt das Vorgehen eines Menschen bei einem Vorfall, nicht die
 #    Vorfälle dieser Lektion. Nichts hier nennt eine Ursache.
 INSTRUCTION = f"""Du untersuchst einen Vorfall in einer Datenpipeline. Projekt {PROJECT}, Region {REGION}.
 Ein Cloud Workflow ({tools.WORKFLOW}) startet Cloud-Run-Jobs ({', '.join(tools.JOBS)}), die Daten nach
@@ -104,7 +104,7 @@ und verdichtet. Meistens reichen diese zwei Abfragen:
   GROUP BY 1, 2, 3, 4, 5, 6 ORDER BY zuletzt DESC LIMIT 30
 
 Ausgabe:
-- facts: nur, was du mit einem Werkzeug gelesen hast, je "Fakt (Werkzeug)".
+- facts: nur, was du mit einem Tool gelesen hast, je "Fakt (Tool)".
 - inferences: was daraus folgt, aber nicht direkt gelesen wurde.
 - confidence "hoch" nur, wenn die Ursache selbst in facts steht. Folgt sie nur aus inferences,
   höchstens "mittel".
@@ -112,11 +112,11 @@ Ausgabe:
   dem bekannten Code neu deployen, eine frühere Spezifikation zurückspielen) oder einen idempotenten
   Schritt wiederholt (der Workflow darf danach einmal laufen). Schlage keine Bereinigung von Daten vor,
   solange nicht belegt ist, dass der nächste Lauf sie nicht ohnehin ersetzt. Immer als Vorschlag an
-  einen Menschen. Du führst nichts aus, du hast keine Werkzeuge dafür.
+  einen Menschen. Du führst nichts aus, du hast keine Tools dafür.
 Antworte auf Deutsch."""
 
 
-# 3. Der Agent: ein Modell, eine Anweisung, die Werkzeuge, das Schema. Das BigQuery-Werkzeug
+# 3. Der Agent: ein Modell, eine Instruction, die Tools, das Schema. Das BigQuery-Tool
 #    kommt von ADK, mit Schreibsperre und einer Obergrenze pro Abfrage. Die anderen stehen in
 #    tools.py.
 def build_agent(stats: dict) -> LlmAgent:
@@ -134,13 +134,13 @@ def build_agent(stats: dict) -> LlmAgent:
         stats["model_started"] = time.monotonic()
 
     def after_model(callback_context, llm_response):
-        # Eine Logzeile pro Modellaufruf mit seiner Dauer, ohne die Werkzeuge: so sieht man im
-        # Log, ob das Modell oder die Werkzeuge langsam sind.
+        # Eine Logzeile pro Modellaufruf mit seiner Dauer, ohne die Tools: so sieht man im
+        # Log, ob das Modell oder die Tools langsam sind.
         took = time.monotonic() - stats.get("model_started", time.monotonic())
         print(f"MODELL Aufruf {stats['model_calls']}: {took:.0f} s", flush=True)
         return None
 
-    # Jeden Werkzeugaufruf mitschreiben: Name, Argumente, Länge und Anfang der Antwort. Das ist
+    # Jeden Tool Call mitschreiben: Name, Argumente, Länge und Anfang der Antwort. Das ist
     # der Nachweis, was der Agent gelesen hat, und landet in ops.incidents.
     def after_tool(tool, args, tool_context, tool_response):
         text = json.dumps(tool_response, default=str, ensure_ascii=False)
@@ -172,7 +172,7 @@ async def triage(execution_id: str, stats: dict) -> Diagnose:
             usage["output"] = usage.get("output", 0) + (u.candidates_token_count or 0) + (u.thoughts_token_count or 0)
         stats["model_version"] = getattr(ev, "model_version", None) or stats["model_version"]
         for c in ev.get_function_calls():
-            print(f"WERKZEUG {c.name} {json.dumps(dict(c.args or {}), ensure_ascii=False)[:200]}", flush=True)
+            print(f"TOOL {c.name} {json.dumps(dict(c.args or {}), ensure_ascii=False)[:200]}", flush=True)
     stats["seconds"] = round(time.monotonic() - t0, 1)
     # Die Diagnose liegt validiert im Session-State, unter dem output_key des Agenten.
     s = await runner.session_service.get_session(app_name="triage", user_id="job", session_id=session.id)
@@ -190,13 +190,13 @@ async def triage_with_budget(execution_id: str) -> tuple[Diagnose, dict]:
         stats["seconds"] = round(time.monotonic() - t0, 1)
         tools_used = [c["tool"] for c in stats["calls"]]
         print(f"ZEITBUDGET {TIME_BUDGET_SECONDS} s überschritten nach {stats['model_calls']} "
-              f"Modellaufrufen und {len(tools_used)} Werkzeugaufrufen", flush=True)
+              f"Modellaufrufen und {len(tools_used)} Tool Calls", flush=True)
         d = Diagnose(
             category="unklar", confidence="tief",
             what_happened=(f"Die Triage hat ihr Zeitbudget von {TIME_BUDGET_SECONDS} Sekunden überschritten, "
-                           f"nach {stats['model_calls']} Modellaufrufen und {len(tools_used)} Werkzeugaufrufen. "
+                           f"nach {stats['model_calls']} Modellaufrufen und {len(tools_used)} Tool Calls. "
                            "Es liegt keine Diagnose vor."),
-            where_to_look=[f"Werkzeuge bis zum Abbruch: {', '.join(tools_used) or 'keine'}",
+            where_to_look=[f"Tools bis zum Abbruch: {', '.join(tools_used) or 'keine'}",
                            "tool_calls dieser Zeile: Argumente und Anfang jeder Antwort",
                            "Log der triage-Execution: Dauer pro Modellaufruf (Zeilen MODELL)"],
             facts=[], inferences=[],
@@ -225,13 +225,13 @@ def print_report(d: Diagnose, stats: dict):
     print(f"Vorschlag: {d.proposed_fix}")
     print("Wo nachschauen:", *[f"  - {x}" for x in d.where_to_look], sep="\n")
     print("Fakten:", *[f"  - {x}" for x in d.facts], sep="\n")
-    print("Schlüsse:", *[f"  - {x}" for x in d.inferences], sep="\n")
+    print("Schlussfolgerungen:", *[f"  - {x}" for x in d.inferences], sep="\n")
     print("=" * 70)
     per_tool = defaultdict(lambda: [0, 0])
     for c in stats["calls"]:
         per_tool[c["tool"]][0] += 1
         per_tool[c["tool"]][1] += c["chars"]
-    print(f"Werkzeuge (Aufrufe, Zeichen), {stats['model_calls']} Modellaufrufe:")
+    print(f"Tools (Aufrufe, Zeichen), {stats['model_calls']} Modellaufrufe:")
     for name, (n, chars) in sorted(per_tool.items(), key=lambda x: -x[1][1]):
         print(f"  {name:28s} {n:2d}  {chars:7d}")
     print(f"Token: prompt={stats['usage'].get('prompt', 0)} output={stats['usage'].get('output', 0)}  "
@@ -292,7 +292,7 @@ def write_row(execution_id: str, d: Diagnose, stats: dict):
 
 
 def selftest():
-    """Jedes Werkzeug einmal unter der Identität des Jobs aufrufen: zeigt fehlende Rollen, bevor
+    """Jedes Tool einmal unter der Identität des Jobs aufrufen: zeigt fehlende Rollen, bevor
     der erste Vorfall kommt."""
     calls = [("get_workflow", ()), ("list_workflow_executions", ()), ("get_job", (tools.JOBS[0],)),
              ("list_job_executions", (tools.JOBS[0],)), ("get_admin_activity", (tools.JOBS[0], 7)),
