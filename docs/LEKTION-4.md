@@ -73,7 +73,8 @@ Voraussetzung ist Lektion 2: `gtfs-pipeline` läuft mit Qualitätsschranke, `wor
 da, der Alarm schickt E-Mails, und in `raw.trips` liegen mindestens zwei Versionen. Aus
 Lektion 3 brauchst du nur die Verbindung `vertex-ai`, für einen einzigen Aufruf in Schritt
 2. Wer Lektion 3 nicht gemacht hat, legt sie dort in drei Befehlen an. Wer Lektion 1 und 2
-nicht gemacht hat: [SCHNELLSTART.md](SCHNELLSTART.md) stellt diesen Stand in einer Stunde her.
+nicht gemacht hat: [SCHNELLSTART.md](SCHNELLSTART.md) stellt diesen Stand in einer Stunde
+her.
 
 Im Terminal, im Ordner `daeng-hs26-gcp`:
 
@@ -214,11 +215,11 @@ Was du siehst: eine Kategorie, eine Ursache in einem Satz, eine Massnahme. Welch
 hängt vom Lauf ab. Meist `Daten geändert` ("die Lieferung hatte weniger als eine Million
 Zeilen") oder `unklar`, manchmal `Regel zu streng`. Alle drei sind aus dem Text heraus
 vertretbar, und genau das ist der Punkt: Im Text steht, welche Regel gescheitert ist. Ob die
-Lieferung klein war oder die Regel gross, steht nicht im Text. Meist nimmt das Modell den
-Namen der Regel wörtlich, "min one million", und schliesst auf eine zu kleine Lieferung. Der
-Name sagt eine Million, die Regel sagt seit Schritt 1 drei. Das Modell kennt nur den Namen. Das steht in der
-Scan-Historie, im Audit-Log, in den Zeilenzahlen der Partitionen. Die Funktion hat den Text.
-Der Agent hat die Werkzeuge, um nachzuschauen.
+Lieferung klein war oder die Regel gross, steht nicht im Text, sondern in der Scan-Historie,
+im Audit-Log, in den Zeilenzahlen der Partitionen. Meist nimmt das Modell den Namen der
+Regel wörtlich, "min one million", und schliesst auf eine zu kleine Lieferung. Der Name sagt
+eine Million, die Regel sagt seit Schritt 1 drei. Das Modell kennt nur den Namen. Die
+Funktion hat den Text. Der Agent hat die Werkzeuge, um nachzuschauen.
 
 Console: noch nichts.
 
@@ -694,13 +695,13 @@ hat der Agent nicht gelesen, er hat den Schreibmodus des Load-Jobs gelesen und d
 und das Dazwischen ist ein Schluss. Dass er das als Schluss ausweist und nicht als Fakt, ist
 die Regel aus dem Schema, und sie ist wichtiger als die Kategorie.
 
-Und der Vorschlag: In einem Probelauf während der Entwicklung schlug der Agent hier auch vor,
-die doppelten Zeilen zu bereinigen. Das wäre Handarbeit mit `DELETE` auf einer
-Rohdatentabelle, und unnötig, weil der nächste Lauf die Partition ohnehin ersetzt, sobald der
-Code stimmt. Seither steht in der Anweisung: keine Bereinigung von Daten vorschlagen, solange
-nicht belegt ist, dass der nächste Lauf sie nicht ersetzt. Eine Zeile in der Anweisung, aus
-einem Fehler des Agenten. So wächst eine Anweisung, und sie wächst im Repo, wo man sie lesen
-kann.
+Und der Vorschlag: In einem Probelauf während der Entwicklung schlug der Agent hier auch
+vor, die doppelten Zeilen zu bereinigen. Das wäre Handarbeit mit `DELETE` auf einer
+Rohdatentabelle, und unnötig, weil der nächste Lauf die Partition ohnehin ersetzt, sobald
+der Code stimmt. Seither steht in der Anweisung: keine Bereinigung von Daten vorschlagen,
+solange nicht belegt ist, dass der nächste Lauf sie nicht ersetzt. Eine Zeile in der
+Anweisung, aus einem Fehler des Agenten. So wächst eine Anweisung, und sie wächst im Repo,
+wo man sie lesen kann.
 
 Console: [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `triage` → die
 dritte Execution → Logs. Die Liste der `WERKZEUG`-Zeilen ist diesmal lang, und du siehst, wo
