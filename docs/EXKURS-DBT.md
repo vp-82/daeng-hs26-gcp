@@ -84,7 +84,8 @@ models:
 ```
 
 `dbt build` baut die Tabellen und führt die Tests aus, in der Reihenfolge der
-Abhängigkeiten. Die Ausgabe, gekürzt, aus einem Probelauf mit dbt 1.12 und DuckDB:
+Abhängigkeiten. Die Ausgabe, gekürzt, aus einem Probelauf mit dbt 1.12 und DuckDB. In
+BigQuery steht statt `main` das Dataset:
 
 ```
 1 of 4 OK created sql table model main.stg_trips ............................... [OK in 0.13s]
