@@ -102,30 +102,49 @@ Aufruf in Schritt 2. Fehlt sie, legst du sie dort mit einem Prompt an. Wer Lekti
 nicht gemacht hat, stellt den Stand mit [SCHNELLSTART.md](SCHNELLSTART.md) in einer Stunde
 her.
 
-Im Terminal, im Ordner `daeng-hs26-gcp`:
+Diese Befehle tippst du selbst, im Terminal, im Ordner `daeng-hs26-gcp`. Claude Code läuft
+noch nicht.
 
 ```bash
 git pull
 gcloud auth login
 gcloud auth application-default login
+gcloud config get-value project
+gcloud workflows executions list gtfs-pipeline --location=europe-west6 --limit=1
 claude
 ```
 
+`gcloud config get-value project` zeigt dein Projekt, und die Liste zeigt keine Execution im
+Zustand `ACTIVE`. Erst dann startest du Claude Code.
+
+Öffne danach ein zweites Terminal im selben Ordner. Ab jetzt gibt es zwei Arten von
+Befehlen, und jeder Codeblock sagt mit seinem Titel, zu welcher er gehört.
+
+| Titel über dem Codeblock | Wer führt die Befehle aus | Wo | Was du tust |
+|---|---|---|---|
+| **Befehle** | Claude Code, nach deinem Prompt | im ersten Terminal, in Claude Code | Du tippst nichts. Du vergleichst, was Claude Code vorschlägt, mit der Liste und gibst frei. |
+| **Selbst tippen** | du | im zweiten Terminal | Du tippst oder kopierst die Befehle. Claude Code führt sie nicht aus, und kein Prompt verlangt sie. |
+
+Eine Ausnahme steht jeweils unter **Darf abweichen**: Sperrt der Auto-Modus einen Befehl aus
+**Befehle**, führst du ihn in Claude Code mit der `!`-Zeile aus, die es anbietet. Auch das
+geschieht im ersten Terminal.
+
+Heute tippst du an drei Stellen selbst:
+
+| Schritt | Selbst tippen | Warum nicht Claude Code |
+|---|---|---|
+| 6b | `git diff ingest/main.py` | Du liest die Änderung selbst und lässt dir nicht davon berichten. |
+| Übung 1 | ein `DELETE` mit `bq query` | Löschen ist in diesem Kurs deine Aufgabe. |
+| Übung 3 | `gcloud storage buckets add-iam-policy-binding` | Claude Code gibt `triage-sa` laut `CLAUDE.md` keine Rolle, die nicht in `agent/README.md` steht. |
+
 Das Repo hat neue Dateien (`agent/`, `incidents/`, `pipeline/workflow-gtfs-triage.yaml`) und
 neue Zeilen in `CLAUDE.md` und `.claude/settings.json`. Dein `transform/` und deine Kopie
-von `checks/trips_quality.yaml` mit deiner Projekt-ID bleiben vom `git pull` unberührt.
-Starte Claude Code neu, damit es die neuen Regeln liest.
+von `checks/trips_quality.yaml` mit deiner Projekt-ID bleiben vom `git pull` unberührt. Lief
+Claude Code schon vor dem `git pull`, startest du es neu, damit es die neuen Regeln liest.
 
 Eine der neuen Regeln betrifft den Ordner `incidents/`. Er enthält Befehle, die die Pipeline
 absichtlich kaputt machen. Claude Code führt sie nur aus, wenn du es ausdrücklich verlangst,
 und sagt vorher, was kaputtgeht. Heute verlangst du es dreimal.
-
-Prüfe, dass dein Projekt aktiv ist und dass gerade keine Execution von `gtfs-pipeline` läuft:
-
-```bash
-gcloud config get-value project
-gcloud workflows executions list gtfs-pipeline --location=europe-west6 --limit=1
-```
 
 ### So ist jeder Schritt aufgebaut
 
@@ -134,7 +153,8 @@ gcloud workflows executions list gtfs-pipeline --location=europe-west6 --limit=1
 | **In diesem Schritt** | das Ziel, was du tust, und ob du warten musst |
 | **Ausgangslage** | was im Betrieb passiert ist, falls der Schritt einen Vorfall nachstellt |
 | **Prompt** | was du in Claude Code einfügst |
-| **Befehle** | die Liste zum Vergleichen: Diese Befehle sollte Claude Code ausführen |
+| **Befehle** | was Claude Code auf den Prompt hin ausführt. Die Liste ist zum Vergleichen da, du tippst sie nicht. |
+| **Selbst tippen** | was du selbst im zweiten Terminal eintippst. Claude Code führt diese Befehle nicht aus. |
 | **Im Output von Claude Code** | was vorkommen muss, was abweichen darf, und wann du stoppst |
 | **Selbst prüfen** | was du mit eigenen Augen siehst, bevor du weitergehst |
 | **Einordnung** | was der Schritt zeigt |
@@ -252,7 +272,10 @@ Konfigurationsfehler, Code-Änderung, Regel zu streng, Berechtigung, Daten geän
 cause STRING und proposed_fix STRING. Zeige mir die drei Spalten und status.
 ```
 
-**Abfrage** (zum Vergleichen, im Kern)
+**Befehle**
+
+Claude Code baut aus dem Prompt eine Abfrage und führt sie mit `bq query` aus. Im Kern sieht
+sie so aus:
 
 ```sql
 SELECT g.category, g.cause, g.proposed_fix, g.status
@@ -449,7 +472,8 @@ for role in roles/workflows.viewer roles/run.viewer roles/logging.viewer \
 done
 
 bq show --format=prettyjson daeng-KÜRZEL-XXXX:ops > /tmp/ops-dataset.json
-# Datei: in access einen Eintrag {"role": "WRITER", "userByEmail": "triage-sa@..."} ergänzen
+# Claude Code ergänzt in dieser Datei unter access den Eintrag
+# {"role": "WRITER", "userByEmail": "triage-sa@..."}
 bq update --source /tmp/ops-dataset.json daeng-KÜRZEL-XXXX:ops
 ```
 
@@ -802,11 +826,22 @@ gcloud workflows execute gtfs-pipeline --location=europe-west6
 - **Stopp, wenn:** Claude Code committen will, oder der Patch mehr als eine Zeile in
   `ingest/main.py` ändert.
 
+**Selbst tippen**
+
+Im zweiten Terminal, während der Build läuft. Claude Code führt diesen Befehl nicht aus, weil
+du die Änderung selbst lesen sollst.
+
+```bash
+git diff ingest/main.py
+```
+
+Die Ausgabe zeigt genau eine geänderte Zeile: `WRITE_TRUNCATE` wird `WRITE_APPEND`. Direkt
+darüber steht ein Kommentar, der das Ersetzen begründet. Der Patch lässt den Kommentar stehen
+und ändert die Zeile darunter. Bleibt die Anzeige stehen, verlässt du sie mit `q`.
+
 > [!IMPORTANT]
 > **Selbst prüfen**
-> - [ ] Lies `git diff ingest/main.py` selbst. Genau eine Zeile ist geändert. Direkt darüber
->   steht ein Kommentar, der das Ersetzen begründet. Der Patch lässt den Kommentar stehen und
->   ändert die Zeile darunter.
+> - [ ] `git diff` hat im zweiten Terminal genau eine geänderte Zeile gezeigt.
 > - [ ] [Cloud Build → Verlauf](https://console.cloud.google.com/cloud-build/builds): ein
 >   neuer Build für `ingest-gtfs`, grün.
 > - [ ] [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `ingest-gtfs` → Tab
@@ -1359,7 +1394,6 @@ bq query --use_legacy_sql=false \
 >   Die Liste ist leer. Diese Abfrage führt im Betrieb jemand jeden Morgen aus.
 > - [ ] [Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline`: Die
 >   letzte Execution ist grün, der `except`-Zweig wurde nicht betreten.
-> - [ ] `git status` zeigt keine geänderte Datei.
 
 **Einordnung**
 
@@ -1450,6 +1484,9 @@ IAM, und jemand kann es ändern und begründen.
 
 ## Übungen
 
+In den Übungen schreibst du die Prompts selbst. Was dabei ausgeführt wird, verlangst du von
+Claude Code. Selbst tippst du nur dort, wo **Selbst tippen** steht.
+
 ### Übung 1: ein vierter Vorfall, ohne Anleitung
 
 Jemand löscht Daten. Ein `DELETE` entfernt aus der neuesten Partition von `raw.trips` so
@@ -1476,8 +1513,18 @@ leere Partition zählt der Scan nicht.
 
 </details>
 
-Starte danach den Workflow und warte auf die Triage. Prüfe, ob der Agent `Daten geändert`
-sagt und ob er nur den Lauf des Workflows vorschlägt. Schliesse die Zeile.
+**Selbst tippen**
+
+Im zweiten Terminal. Löschen ist in diesem Kurs deine Aufgabe, wie in Lektion 2. Die
+Bedingung nach `WHERE` schreibst du selbst, sie gehört zur Übung.
+
+```bash
+bq query --use_legacy_sql=false "DELETE FROM raw.trips WHERE ..."
+```
+
+Verlange danach von Claude Code, den Workflow zu starten und auf die Triage zu warten. Prüfe,
+ob der Agent `Daten geändert` sagt und ob er nur den Lauf des Workflows vorschlägt. Lass die
+Zeile schliessen wie in Schritt 10.
 
 ### Übung 2: dieselbe Execution zweimal
 
@@ -1508,13 +1555,25 @@ Jeder Deploy aus dem Quellcode legt den Quellcode als ZIP im Bucket
 - Die drei Regeln aus Schritt 3 gelten: nur die Jobs der Pipeline, knappe Antwort, kein
   Absturz.
 
-**Einbauen:**
+**Selbst tippen**
 
-1. `triage-sa` die Rolle Storage Object Viewer auf diesem Bucket geben
-2. das Tool in die Liste `ALL` eintragen
-3. `triage` neu deployen
-4. den Selbsttest starten (`--selftest`)
-5. die Triage für die Execution aus Schritt 8 nochmals starten
+Im zweiten Terminal. Das neue Tool braucht eine Rolle auf diesem Bucket. Claude Code gibt
+`triage-sa` laut `CLAUDE.md` keine Rolle, die nicht in `agent/README.md` steht, darum
+vergibst du sie selbst.
+
+```bash
+gcloud storage buckets add-iam-policy-binding \
+  gs://run-sources-daeng-KÜRZEL-XXXX-europe-west6 \
+  --member="serviceAccount:triage-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com" \
+  --role="roles/storage.objectViewer"
+```
+
+**Einbauen**, mit eigenen Prompts in Claude Code:
+
+1. das Tool in die Liste `ALL` eintragen
+2. `triage` neu deployen
+3. den Selbsttest starten (`--selftest`)
+4. die Triage für die Execution aus Schritt 8 nochmals starten
 
 **Vergleichen:** die zwei Zeilen zu dieser Execution in `ops.v_incidents`. Die Codeänderung
 steht jetzt in `facts`, mit der Zeile aus dem Diff, und `confidence` ist `hoch`.
@@ -1525,6 +1584,9 @@ Fassung läuft oder nicht laufen will.
 ---
 
 ## Wenn etwas schiefgeht
+
+Wo unter "Was tun" ein Befehl oder eine Änderung steht, verlangst du sie von Claude Code mit
+einem eigenen Prompt. Du tippst sie nicht.
 
 | Schritt | Symptom | Ursache | Was tun |
 |---|---|---|---|
