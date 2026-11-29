@@ -14,6 +14,7 @@ kommt durch die Lektion.
 |---|---|
 | Kasten "Am Ende dieser Lektion" | drei bis fünf Ergebnisse, die man prüfen kann |
 | Worum es geht | das Problem, die Idee der Lektion, was gebaut wird. Höchstens fünf kurze Absätze. |
+| Der Fall | nur wenn die Lektion auf einem fachlichen Problem beruht: wer fragt, welche Antwort er bekommt, und ein Beispiel vom Rohtext bis zum Ergebnis. Eine oder zwei Grafiken, dazu Tabellen. |
 | Der Ablauf | nur wenn Dinge nebeneinander laufen: eine Tabelle Schritt mal Strang |
 | Die Karte | ein Mermaid-Diagramm der Artefakte, jedes mit dem Schritt, in dem es entsteht |
 | Bevor es losgeht | Voraussetzungen, Befehle zum Start, was im Repo neu ist |
