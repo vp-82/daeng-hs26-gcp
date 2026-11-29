@@ -508,19 +508,14 @@ Checkpoint: eine Zeile in `ops.vorfaelle`, Kategorie `Regel zu streng`, `status`
 
 ## 6. Reparieren, und der zweite Vorfall
 
-**Warum.** Der Agent hat vorgeschlagen, du führst aus. Für die Regel ist das ein Befehl, mit
-der Datei aus dem Repo, in der die Schwelle noch stimmt. Danach beginnt der zweite Vorfall,
-und der ist anders: Diesmal ändert sich kein Regelwerk und keine Rolle, sondern Code, und
-der Code tut, was im Commit steht.
+Zwei Dinge in diesem Schritt, nacheinander: zuerst die Reparatur des ersten Vorfalls, dann
+der Beginn des zweiten.
 
-Die Geschichte: Ein Kollege hat bemerkt, dass der Ingest bei einem zweiten Lauf derselben
-Version die Partition ersetzt. Das kommt ihm riskant vor, "da könnte etwas verloren gehen",
-und er stellt auf Anhängen um. Der Patch liegt in `incidents/ingest-append.patch`, mit
-seiner Begründung. Lies ihn. Er ändert ein Wort, `WRITE_TRUNCATE` wird `WRITE_APPEND`, und
-die Begründung klingt vernünftig. Was passieren wird: Der nächste Lauf lädt dieselbe
-Version, die schon in `raw.trips` liegt, und hängt sie an sich selbst an. Jede `trip_id` ist
-dann doppelt, und die Regel `trip-id-unique-per-version` aus Lektion 1 schliesst die
-Schranke. Der Mart behält die letzte gute Version, so war es gedacht.
+**Zuerst die Reparatur.** Der Agent hat vorgeschlagen, die Regel auf die vorige Schwelle
+zurückzustellen. Das führst du aus, nicht er: ein Befehl, mit der Datei aus dem Repo, in der
+die Schwelle noch stimmt. Jetzt und nicht erst in Schritt 10, weil der nächste Lauf der
+Pipeline sonst an zwei Regeln scheitert, und der Agent zwei Ursachen auf einmal vor sich
+hätte.
 
 Prompt 1:
 
@@ -539,6 +534,18 @@ gcloud dataplex datascans update data-quality trips-quality --location=europe-we
 gcloud dataplex datascans describe trips-quality --location=europe-west6 --view=FULL \
   --format="value(dataQualitySpec.rules[4].sqlAssertion.sqlStatement)"
 ```
+
+**Dann der zweite Vorfall.** Der ist anders als der erste: Diesmal ändert sich kein
+Regelwerk und keine Rolle, sondern Code, und der Code tut genau das, was im Commit steht.
+
+Die Geschichte: Ein Kollege hat bemerkt, dass der Ingest bei einem zweiten Lauf derselben
+Version die Partition ersetzt. Das kommt ihm riskant vor, "da könnte etwas verloren gehen",
+und er stellt auf Anhängen um. Der Patch liegt in `incidents/ingest-append.patch`, mit
+seiner Begründung. Lies ihn. Er ändert ein Wort, `WRITE_TRUNCATE` wird `WRITE_APPEND`, und
+die Begründung klingt vernünftig. Was passieren wird: Der nächste Lauf lädt dieselbe
+Version, die schon in `raw.trips` liegt, und hängt sie an sich selbst an. Jede `trip_id` ist
+dann doppelt, und die Regel `trip-id-unique-per-version` aus Lektion 1 schliesst die
+Schranke. Der Mart behält die letzte gute Version, so war es gedacht.
 
 Prompt 2:
 
