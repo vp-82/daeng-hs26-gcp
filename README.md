@@ -11,6 +11,8 @@ Reihenfolge:
 6. [docs/LEKTION-4.md](docs/LEKTION-4.md), der Agent im Betrieb
 7. [docs/LEKTION-5.md](docs/LEKTION-5.md), die Pipeline aus einer Beschreibung: Terraform, dbt und Airflow in einem zweiten Projekt
 
+Exkurse, Hintergrund zu einem Programm: [dbt](docs/EXKURS-DBT.md) (ab Lektion 2, zum Nachschlagen bis Lektion 5), [Terraform](docs/EXKURS-TERRAFORM.md) und [Airflow](docs/EXKURS-AIRFLOW.md) (zu Lektion 5, je fünf Minuten).
+
 Wer bei Lektion 3 oder 4 einsteigt: [docs/SCHNELLSTART.md](docs/SCHNELLSTART.md) stellt den Stand nach Lektion 2 in einer Stunde her.
 
 Ordner:

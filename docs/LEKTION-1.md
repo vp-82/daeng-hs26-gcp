@@ -910,7 +910,8 @@ Einstellungen für Claude Code. Du hast keine Zeile Code geschrieben und eine Da
 Die Ideen sind dieselben: das Original behalten, pro Version laden, wiederholbar laden, prüfen.
 
 Lektion 2 macht aus den Rohdaten die Antwort: eine Transformation mit dbt, ein Workflow, der die
-Teile verbindet, und ein Alarm, wenn etwas scheitert.
+Teile verbindet, und ein Alarm, wenn etwas scheitert. Was dbt ist und wozu man es braucht,
+steht im [Exkurs: dbt](EXKURS-DBT.md).
 
 ---
 

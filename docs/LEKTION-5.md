@@ -36,7 +36,9 @@ Pipeline ist dort eine Python-Datei, eine DAG.
 
 Terraform, dbt und Airflow sind keine Produkte von Google. Es gibt sie in jeder Cloud, und
 viele Firmen arbeiten mit dieser Kombination. Die Dateien von heute gelten nur für Google
-Cloud, der Ablauf ist überall derselbe.
+Cloud, der Ablauf ist überall derselbe. Was die drei Programme sind und wozu man sie braucht,
+steht in je einem Exkurs: [Terraform](EXKURS-TERRAFORM.md), [dbt](EXKURS-DBT.md) und
+[Airflow](EXKURS-AIRFLOW.md).
 
 Ein einzelner Befehl legt heute 17 Ressourcen an. Er ist trotzdem nur ein Schritt in einem
 Lebenszyklus: beschreiben, planen, anwenden, laufen lassen, ändern, Abweichungen finden,
@@ -338,7 +340,8 @@ bei jedem Befehl von selbst. Steht darin eine ID ohne `-l5-`, bricht jeder Plan 
 >   nachlesen.
 
 Die Beschreibung besteht aus wenigen Dateien pro Ordner. Terraform nennt sie Konfiguration
-(englisch configuration), der Text hier sagt Beschreibung.
+(englisch configuration), der Text hier sagt Beschreibung. Wie Terraform arbeitet, zeigt der
+[Exkurs: Terraform](EXKURS-TERRAFORM.md) an einem einzelnen Bucket.
 
 | Datei | Inhalt |
 |---|---|
@@ -664,7 +667,8 @@ anwenden.
 
 Im zweiten Terminal muss `Apply complete! Resources: 17 added, 0 changed, 0 destroyed.`
 stehen, darunter `Outputs:` mit fünf Zeilen. Läuft dort noch `Still creating...`, liest du
-in der Zwischenzeit die DAG.
+in der Zwischenzeit die DAG. Was eine DAG ist, zeigt der [Exkurs: Airflow](EXKURS-AIRFLOW.md)
+an einer Pipeline mit zwei Tasks.
 
 **Die DAG lesen**
 
