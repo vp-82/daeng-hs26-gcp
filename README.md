@@ -9,6 +9,7 @@ Reihenfolge:
 4. [docs/SPEC-IM-TEAM.md](docs/SPEC-IM-TEAM.md), wie die Spezifikation im Team aussieht
 5. [docs/LEKTION-3.md](docs/LEKTION-3.md), ein Sprachmodell als Funktion in der Pipeline
 6. [docs/LEKTION-4.md](docs/LEKTION-4.md), der Agent im Betrieb
+7. [docs/LEKTION-5.md](docs/LEKTION-5.md), die Pipeline aus einer Beschreibung: Terraform, dbt und Airflow in einem zweiten Projekt
 
 Wer bei Lektion 3 oder 4 einsteigt: [docs/SCHNELLSTART.md](docs/SCHNELLSTART.md) stellt den Stand nach Lektion 2 in einer Stunde her.
 
@@ -21,6 +22,8 @@ Ordner:
 - `agent/` Cloud-Run-Job triage, der Agent, der eine fehlgeschlagene Execution untersucht (Lektion 4)
 - `incidents/` drei Vorfälle zum Nachstellen (Lektion 4)
 - `pipeline/` Workflows (einer mit Qualitätsschranke für den Fahrplan, einer für die Meldungen, und ab Lektion 4 die Fassung des Fahrplan-Workflows mit Triage) und Alarm (Lektion 2 bis 4)
+- `infra/` Terraform-Dateien: die Pipeline aus Lektion 1 und 2 als Beschreibung, für ein zweites Projekt (Lektion 5)
+- `dags/` die Pipeline als DAG für Airflow (Lektion 5)
 - `docs/` Tutorials
 - `CLAUDE.md` Regeln für Claude Code in diesem Repo
 - `.claude/settings.json` welche Befehle Claude Code ohne Rückfrage ausführen darf
