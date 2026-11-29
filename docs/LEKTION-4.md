@@ -48,7 +48,7 @@ flowchart LR
     P["ingest-gtfs · trips-quality<br/>transform-gtfs · aus Lektion 1 und 2"]
     T["Cloud-Run-Job triage<br/>triage-sa · Schritt 4"]
     V["Gemini über Vertex AI<br/>Location eu"]
-    O["ops.incidents<br/>eine Zeile pro Vorfall · Schritt 5, 7, 8"]
+    O["ops.incidents, Sichten ops.vorfaelle<br/>und ops.werkzeugaufrufe · Schritt 5, 7, 8"]
     AL["Alarm aus Lektion 2<br/>E-Mail"]
     H["Du · Schritt 10"]
   end
@@ -418,19 +418,13 @@ bestandene Regel `min-one-million-rows-per-version`. Die ID steht am Ende von `n
 Prompt 2:
 
 ```text
-Starte den Job triage mit der ID dieser Execution als einzigem Argument und warte. Zeige mir
-dann aus ops.incidents für diese Execution: category, confidence, what_happened, cause,
-proposed_fix, und die Listen facts, inferences und where_to_look je als Zeilen.
+Starte den Job triage mit der ID dieser Execution als einzigem Argument und warte.
 ```
 
-Befehle:
+Befehl:
 
 ```bash
 gcloud run jobs execute triage --region europe-west6 --wait --args=EXECUTION-ID
-
-bq query --use_legacy_sql=false \
-  "SELECT category, confidence, what_happened, cause, proposed_fix, facts, inferences, where_to_look
-   FROM ops.incidents WHERE workflow_execution = 'EXECUTION-ID'"
 ```
 
 Die Triage dauert zwei bis drei Minuten, zwanzig Sekunden davon ist der Kaltstart, der Rest
@@ -439,6 +433,37 @@ schwankt. Im Log der Execution siehst du währenddessen eine Zeile pro Werkzeuga
 `WERKZEUG get_workflow_execution {"execution_id": ...}`, dann `WERKZEUG get_datascan {}`,
 dann `WERKZEUG get_admin_activity {"resource": "trips-quality", ...}`, dazu pro Modellaufruf
 eine Zeile `MODELL` mit seiner Dauer, und am Ende den Bericht.
+
+Die Zeile in `ops.incidents` hat 19 Spalten, drei davon sind Listen, eine ist JSON. Zum
+Lesen baust du dir zwei Sichten, die Definitionen liegen in `agent/views/`: `ops.vorfaelle`,
+eine Zeile pro Vorfall mit deutschen Spaltennamen, die Fakten und Schlüsse zeilenweise, und
+`ops.werkzeugaufrufe`, ein Werkzeugaufruf pro Zeile. Die Sichten gehören dir, der Job kennt
+sie nicht.
+
+Prompt 3:
+
+```text
+Lege die zwei Views aus agent/views/vorfaelle.sql und agent/views/werkzeugaufrufe.sql an.
+Zeige mir dann aus ops.vorfaelle die Zeile zu dieser Execution: kategorie, konfidenz,
+was_geschah, ursache, vorschlag, und fakten, schluesse und wo_nachschauen je als Zeilen.
+```
+
+Befehle:
+
+```bash
+bq query --use_legacy_sql=false < agent/views/vorfaelle.sql
+bq query --use_legacy_sql=false < agent/views/werkzeugaufrufe.sql
+
+bq query --use_legacy_sql=false \
+  "SELECT kategorie, konfidenz, was_geschah, ursache, vorschlag, fakten, schluesse, wo_nachschauen
+   FROM ops.vorfaelle WHERE execution_id = 'EXECUTION-ID'"
+```
+
+Lies die Zeile selbst, nicht nur die Zusammenfassung von Claude Code:
+[BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `vorfaelle` → **Abfragen** →
+Ausführen. Eine Sicht hat keine Vorschau, du führst sie aus, das kostet bei dieser Grösse
+nichts. Über den Ergebnissen gibt es den Schalter **JSON**: dort stehen die Fakten
+untereinander, je eine Zeile mit dem Werkzeug in Klammern.
 
 Was der Agent finden sollte: Kategorie `Regel zu streng`, Konfidenz `hoch`. In den Fakten:
 Die Execution scheiterte in `check_gate`, Regel `min-one-million-rows-per-version`
@@ -470,8 +495,10 @@ Zeile `status: offen` hat und ein Mensch sie liest.
 Console: [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `triage` → die
 zweite Execution → Logs: die `WERKZEUG`-Zeilen und der Bericht mit Kategorie, Fakten,
 Schlüssen, und am Ende die Tabelle der Werkzeuge mit Aufrufen und Zeichen, Token und Dauer.
+Und [BigQuery](https://console.cloud.google.com/bigquery) → `ops`: zwei Sichten neben der
+Tabelle.
 
-Checkpoint: eine Zeile in `ops.incidents`, Kategorie `Regel zu streng`, `status` ist
+Checkpoint: eine Zeile in `ops.vorfaelle`, Kategorie `Regel zu streng`, `status` ist
 `offen`.
 
 ---
@@ -563,33 +590,33 @@ hatte, sondern woher er es weiss.
 Prompt:
 
 ```text
-Zeige mir aus ops.incidents für den neuesten Vorfall: category, confidence,
-duration_seconds, prompt_tokens, output_tokens, model_version, und darunter die
-Werkzeugaufrufe aus tool_calls in ihrer Reihenfolge mit tool, args und chars, je eine Zeile.
+Zeige mir aus ops.vorfaelle für den neuesten Vorfall: kategorie, konfidenz, werkzeugaufrufe,
+sekunden, prompt_tokens, output_tokens, modell. Dann aus ops.werkzeugaufrufe die Aufrufe
+dieses Vorfalls in ihrer Reihenfolge: nr, werkzeug, argumente, zeichen.
 ```
 
 Befehle:
 
 ```bash
 bq query --use_legacy_sql=false \
-  "SELECT category, confidence, duration_seconds, prompt_tokens, output_tokens, model_version
-   FROM ops.incidents ORDER BY created_at DESC LIMIT 1"
+  "SELECT kategorie, konfidenz, werkzeugaufrufe, sekunden, prompt_tokens, output_tokens, modell
+   FROM ops.vorfaelle ORDER BY created_at DESC LIMIT 1"
 
 bq query --use_legacy_sql=false \
-  "SELECT pos, JSON_VALUE(c, '$.tool') AS tool, JSON_QUERY(c, '$.args') AS args,
-          INT64(c.chars) AS chars
-   FROM ops.incidents, UNNEST(JSON_QUERY_ARRAY(tool_calls)) AS c WITH OFFSET AS pos
-   WHERE created_at = (SELECT MAX(created_at) FROM ops.incidents)
-   ORDER BY pos"
+  "SELECT nr, werkzeug, argumente, zeichen FROM ops.werkzeugaufrufe
+   WHERE incident_id = (SELECT incident_id FROM ops.vorfaelle ORDER BY created_at DESC LIMIT 1)
+   ORDER BY nr"
 ```
 
 Was du siehst: sechs bis zehn Werkzeugaufrufe. Der erste ist immer `get_workflow_execution`,
 weil die Anweisung so beginnt. Dann meist `get_datascan`, weil der Fehler aus `check_gate`
 kam, dann `get_admin_activity` für den Scan, dann eine Abfrage auf `PARTITIONS`, vielleicht
 `list_workflow_executions` für den Vergleich. Der Agent geht den Weg, den du in Lektion 2
-von Hand gegangen wärst, nur ohne zu klicken. Die Spalte `chars` sagt, wie viel Text jedes
+von Hand gegangen wärst, nur ohne zu klicken. Die Spalte `zeichen` sagt, wie viel Text jedes
 Werkzeug zurückgab. Das ist der Preis: Alles, was früh gelesen wird, geht in jeden weiteren
-Modellaufruf mit.
+Modellaufruf mit. Die Spalte `antwort_anfang`, die der Prompt nicht zeigt, hat die ersten
+300 Zeichen jeder Antwort: Lies in der Console nach, was der Agent vom Audit-Log zu sehen
+bekam.
 
 Was es gekostet hat, in der Musterlösung: 80 bis 150 Sekunden, davon zehn Kaltstart, einige
 Zehntausend bis gut hunderttausend Prompt-Token über alle Aufrufe zusammen, ein paar Tausend
@@ -601,11 +628,11 @@ Prompt achtmal, plus jedes Mal die bisherigen Werkzeugantworten. Darum wachsen d
 nicht mit der Anzahl Werkzeuge, sondern mit dem Quadrat der Werkzeugantworten, und darum
 sind die Antworten knapp.
 
-Console: [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `incidents` → Tab
-Vorschau. Die Spalte `tool_calls` ist JSON, in der Vorschau aufklappbar.
+Console: [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `werkzeugaufrufe`
+→ **Abfragen** → Ausführen: eine Zeile pro Aufruf, mit `antwort_anfang`.
 
-Checkpoint: eine Zeile, `status` `offen`, `tool_calls` mit sechs bis zehn Einträgen, der
-erste `get_workflow_execution`.
+Checkpoint: eine Zeile in `ops.vorfaelle`, `status` `offen`, `werkzeugaufrufe` zwischen
+sechs und zehn, der erste Aufruf `get_workflow_execution`.
 
 ---
 
@@ -621,9 +648,8 @@ Prompt:
 
 ```text
 Prüfe, dass die letzte Execution von gtfs-pipeline gescheitert ist und welche Regel sie
-nennt. Starte dann triage mit ihrer ID und warte. Zeige mir aus ops.incidents für diese
-Execution dieselben Spalten wie in Schritt 5, dazu die Anzahl Einträge in tool_calls und
-duration_seconds.
+nennt. Starte dann triage mit ihrer ID und warte. Zeige mir aus ops.vorfaelle die Zeile zu
+dieser Execution: dieselben Spalten wie in Schritt 5, dazu werkzeugaufrufe und sekunden.
 ```
 
 Befehle:
@@ -637,9 +663,9 @@ gcloud workflows executions describe EXECUTION-ID --workflow=gtfs-pipeline \
 gcloud run jobs execute triage --region europe-west6 --wait --args=EXECUTION-ID
 
 bq query --use_legacy_sql=false \
-  "SELECT category, confidence, what_happened, cause, proposed_fix, facts, inferences,
-          where_to_look, ARRAY_LENGTH(JSON_QUERY_ARRAY(tool_calls)) AS tool_calls, duration_seconds
-   FROM ops.incidents WHERE workflow_execution = 'EXECUTION-ID'"
+  "SELECT kategorie, konfidenz, was_geschah, ursache, vorschlag, fakten, schluesse,
+          wo_nachschauen, werkzeugaufrufe, sekunden
+   FROM ops.vorfaelle WHERE execution_id = 'EXECUTION-ID'"
 ```
 
 Ist die Execution grün statt rot: Dann hat der Publisher seit deinem letzten Lauf eine neue
@@ -681,7 +707,7 @@ dritte Execution → Logs. Die Liste der `WERKZEUG`-Zeilen ist diesmal lang, und
 der Agent fündig wurde: nach `get_load_jobs` kommen nur noch ein, zwei Aufrufe, dann der
 Bericht.
 
-Checkpoint: zweite Zeile in `ops.incidents`, Kategorie `Code-Änderung`, Vorschlag "neu
+Checkpoint: zweite Zeile in `ops.vorfaelle`, Kategorie `Code-Änderung`, Vorschlag "neu
 deployen und einmal laufen lassen", kein `DELETE`.
 
 ---
@@ -786,8 +812,8 @@ das Binding wieder setzen, dann den Workflow einmal laufen lassen.
 Prompt 4, nach drei Minuten:
 
 ```text
-Zeige mir aus ops.incidents die neueste Zeile: created_at, category, confidence, cause,
-proposed_fix, und die Fakten als Zeilen.
+Zeige mir aus ops.vorfaelle die neueste Zeile: erstellt, kategorie, konfidenz, ursache,
+vorschlag, und die Fakten als Zeilen.
 ```
 
 Fünf Minuten nach dem Fehlschlag kommt die E-Mail aus Lektion 2, `gtfs-pipeline
@@ -806,7 +832,7 @@ wirft den Fehler.
 [Monitoring → Alerting](https://console.cloud.google.com/monitoring/alerting): nach fünf
 Minuten der Vorfall.
 
-Checkpoint: dritte Zeile in `ops.incidents`, geschrieben, ohne dass du `triage` gestartet
+Checkpoint: dritte Zeile in `ops.vorfaelle`, geschrieben, ohne dass du `triage` gestartet
 hast. Kategorie `Berechtigung`.
 
 ---
@@ -867,8 +893,8 @@ Prompt 2:
 
 ```text
 Setze in ops.incidents alle Zeilen mit status offen auf status geschlossen, closed_by mein
-Konto (SESSION_USER()), closed_at jetzt. Zeige mir danach alle Zeilen mit created_at,
-category, status, closed_by.
+Konto (SESSION_USER()), closed_at jetzt. Zeige mir danach aus ops.vorfaelle alle Zeilen mit
+erstellt, kategorie, status, geschlossen_von.
 ```
 
 Befehle:
@@ -880,7 +906,7 @@ bq query --use_legacy_sql=false \
    WHERE status = 'offen'"
 
 bq query --use_legacy_sql=false \
-  "SELECT created_at, category, status, closed_by FROM ops.incidents ORDER BY created_at"
+  "SELECT erstellt, kategorie, status, geschlossen_von FROM ops.vorfaelle"
 ```
 
 Das ist der Unterschied zum Alarm aus Lektion 2. Dort schloss Monitoring den Vorfall nach
@@ -890,8 +916,8 @@ dir. Die Zeile bleibt `offen`, bis ein Mensch sagt, dass es behoben ist, und die
 hält fest, wer das gesagt hat. `ops.incidents` ist das Ticket, Monitoring ist der
 Rauchmelder, der Agent ist der, der nachschaut, bevor du da bist.
 
-Console: [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `incidents` →
-Vorschau: drei Zeilen, drei Kategorien, alle `geschlossen`.
+Console: [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `vorfaelle` →
+**Abfragen** → Ausführen: drei Zeilen, drei Kategorien, alle `geschlossen`.
 [Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline`: die letzte
 Execution grün, der `except`-Zweig wurde nicht betreten.
 
@@ -907,8 +933,9 @@ Scheitert `gtfs-pipeline`, passieren jetzt drei Dinge, in dieser Reihenfolge: De
 startet `triage` mit seiner Execution-ID. Ein bis drei Minuten später liegt eine Zeile in
 `ops.incidents`, mit Kategorie, Fakten, Schlüssen, Vorschlag, Konfidenz und dem Nachweis,
 was der Agent gelesen hat, Status `offen`. Fünf Minuten nach dem Fehlschlag kommt die
-E-Mail. Wer sie öffnet, liest zuerst die Zeile, dann die Console, und schliesst die Zeile,
-wenn es behoben ist.
+E-Mail. Wer sie öffnet, liest zuerst `ops.vorfaelle` mit `status = 'offen'`, dann die
+Console, und schliesst die Zeile, wenn es behoben ist. Diese Abfrage ist die Liste am
+Morgen, und sie ist leer, wenn nichts offen ist.
 
 | Vorfall | Scheitert nach | Diagnose nach | Werkzeugaufrufe | Kosten |
 |---|---|---|---|---|

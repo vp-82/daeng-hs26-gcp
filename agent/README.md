@@ -7,7 +7,8 @@ als Zeile nach `ops.incidents`: Kategorie, was geschah, wo nachschauen, Fakten, 
 vorgeschlagene Massnahme, Konfidenz. Er führt nichts aus.
 
 Dateien: `main.py` (Schema, Anweisung, Agent, Lauf), `tools.py` (die Werkzeuge), `requirements.txt`,
-`Dockerfile`, `SPEC.md` (was der Agent darf und was nicht).
+`Dockerfile`, `SPEC.md` (was der Agent darf und was nicht), `views/` (zwei Sichten auf `ops.incidents`
+für Menschen, `ops.vorfaelle` und `ops.werkzeugaufrufe`, legt die Person an, nicht der Job).
 
 Aufruf als Job: `gcloud run jobs execute triage --region europe-west6 --args <execution-id>`.
 Selbsttest der Rollen: `--args --selftest`.
