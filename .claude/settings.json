@@ -53,10 +53,35 @@
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
-      "Bash(claude --version:*)"
+      "Bash(claude --version:*)",
+      "Bash(terraform version:*)",
+      "Bash(terraform -chdir=infra/basis validate:*)",
+      "Bash(terraform -chdir=infra/basis output:*)",
+      "Bash(terraform -chdir=infra/basis show:*)",
+      "Bash(terraform -chdir=infra/basis state list:*)",
+      "Bash(terraform -chdir=infra/pipeline validate:*)",
+      "Bash(terraform -chdir=infra/pipeline plan:*)",
+      "Bash(terraform -chdir=infra/pipeline output:*)",
+      "Bash(terraform -chdir=infra/pipeline show:*)",
+      "Bash(terraform -chdir=infra/pipeline state list:*)",
+      "Bash(gcloud composer environments list:*)",
+      "Bash(gcloud composer environments describe:*)",
+      "Bash(gcloud composer environments run daeng-airflow --location=europe-west6 dags list:*)",
+      "Bash(gcloud artifacts repositories list:*)",
+      "Bash(gcloud artifacts docker images list:*)"
     ],
     "deny": [
-      "Bash(gcloud projects delete:*)"
+      "Bash(gcloud projects delete:*)",
+      "Bash(terraform destroy:*)",
+      "Bash(terraform -chdir=infra/basis destroy:*)",
+      "Bash(terraform -chdir=infra/pipeline destroy:*)",
+      "Bash(terraform apply -destroy:*)",
+      "Bash(terraform -chdir=infra/basis apply -destroy:*)",
+      "Bash(terraform -chdir=infra/pipeline apply -destroy:*)",
+      "Bash(terraform apply -auto-approve:*)",
+      "Bash(terraform -chdir=infra/basis apply -auto-approve:*)",
+      "Bash(terraform -chdir=infra/pipeline apply -auto-approve:*)",
+      "Bash(gcloud composer environments delete:*)"
     ]
   }
 }

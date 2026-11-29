@@ -8,3 +8,11 @@ node_modules/
 target/
 logs/
 .user.yml
+
+# Terraform (Lektion 5): State, Plan-Dateien, Provider und die eigene Projekt-ID bleiben lokal
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+crash.log
