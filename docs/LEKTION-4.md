@@ -1015,18 +1015,20 @@ schauen könnte und nicht auf `cause`.
 **Dritte Übung: das fehlende Werkzeug.** In Schritt 8 hat der Agent die Wirkung der
 Codeänderung gelesen und den Zeitpunkt, die Änderung selbst nicht, dafür hat er kein
 Werkzeug. Wenn ein Fakt fehlt, schreibt man nicht einen strengeren Prompt, man gibt dem
-Agenten ein Werkzeug. Jeder Deploy aus dem Quellcode legt das Archiv des Quellcodes im
-Bucket `PROJEKT-ID_cloudbuild` ab, und `list_builds` nennt den Pfad. Schreibe ein Werkzeug
-`get_source_diff(job_name)`, das die Archive der letzten zwei erfolgreichen Builds eines
-Jobs holt, entpackt und den Unterschied der Textdateien als Unified Diff zurückgibt,
-höchstens hundert Zeilen. Die drei Regeln aus Schritt 3 gelten: nur die Jobs der Pipeline,
-knapp, kein Absturz. Dann: `triage-sa` die Rolle Storage Object Viewer auf diesem Bucket
-geben, das Werkzeug in `ALL` eintragen, `triage` neu deployen, `--selftest`, und die Triage
-für die Execution aus Schritt 8 nochmals starten. Vergleiche die zwei Zeilen in
-`ops.vorfaelle`: Die Codeänderung steht jetzt in `fakten`, mit der Zeile aus dem Diff, und
-die Konfidenz ist `hoch` ohne Diskussion. Eine Musterlösung liegt in
-`referenz/agent/get_source_diff.py`, lies sie erst, wenn deine Fassung läuft oder nicht
-laufen will.
+Agenten ein Werkzeug. Jeder Deploy aus dem Quellcode legt den Quellcode als ZIP im Bucket
+`run-sources-PROJEKT-ID-europe-west6` ab, und `list_builds` nennt den Pfad. Schreibe ein
+Werkzeug `get_source_diff(job_name)`, das die Archive der letzten drei erfolgreichen Builds
+eines Jobs holt, entpackt und je zwei aufeinanderfolgende als Unified Diff der Textdateien
+vergleicht, mit den Zeiten der Builds, zusammen höchstens hundert Zeilen. Drei und nicht
+zwei, weil nach Schritt 10 der neueste Build die Reparatur ist: Das Modell kennt die Zeit
+der Execution und muss das Paar davor wählen, sag ihm das im Docstring. Die drei Regeln
+aus Schritt 3 gelten: nur die Jobs der Pipeline, knapp, kein Absturz. Dann: `triage-sa` die
+Rolle Storage Object Viewer auf diesem Bucket geben, das Werkzeug in `ALL` eintragen,
+`triage` neu deployen, `--selftest`, und die Triage für die Execution aus Schritt 8
+nochmals starten. Vergleiche die zwei Zeilen in `ops.vorfaelle`: Die Codeänderung steht
+jetzt in `fakten`, mit der Zeile aus dem Diff, und die Konfidenz ist `hoch` ohne
+Diskussion. Eine Musterlösung liegt in `referenz/agent/get_source_diff.py`, lies sie erst,
+wenn deine Fassung läuft oder nicht laufen will.
 
 ---
 
