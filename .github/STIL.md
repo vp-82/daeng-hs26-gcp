@@ -12,6 +12,7 @@ kommt durch die Lektion.
 
 | Abschnitt | Inhalt |
 |---|---|
+| Kasten "Diese Lektion braucht einen Abbau" | nur wenn die Lektion etwas startet, das weiter kostet: rot, ganz oben, mit dem Preis und einem Link auf den Schritt, der abbaut |
 | Kasten "Am Ende dieser Lektion" | drei bis fünf Ergebnisse, die man prüfen kann |
 | Worum es geht | das Problem, die Idee der Lektion, was gebaut wird. Höchstens fünf kurze Absätze. |
 | Der Fall | nur wenn die Lektion auf einem fachlichen Problem beruht: wer fragt, welche Antwort er bekommt, und ein Beispiel vom Rohtext bis zum Ergebnis. Eine oder zwei Grafiken, dazu Tabellen. |
@@ -37,6 +38,7 @@ Vermerk "bei Bedarf" fallen weg, wenn sie nichts zu sagen haben.
 | **In diesem Schritt** | Kasten `[!NOTE]` | drei Zeilen: **Ziel**, **Du machst**, und bei Bedarf **Wartezeit** |
 | **Ausgangslage** | Absatz, bei Bedarf | was im Betrieb passiert ist, wenn der Schritt etwas nachstellt |
 | Warnung | Kasten `[!WARNING]`, bei Bedarf | nur wenn der Schritt absichtlich etwas kaputt macht oder löscht |
+| Abbau | Kasten `[!CAUTION]`, bei Bedarf | nur im Schritt, der abbaut, was sonst weiter kostet. Er steht an der Stelle der Warnung und ersetzt sie. |
 | **Prompt** | Codeblock `text` | was in Claude Code eingefügt wird. Mehrere Prompts heissen "Prompt 1: Thema". |
 | **Befehle** | Codeblock `bash` | was Claude Code auf den Prompt hin ausführt, als Liste zum Vergleichen, mit Platzhaltern wie `daeng-KÜRZEL-XXXX`. Die Person tippt diese Befehle nicht. |
 | **Selbst tippen** | ein Satz, dann Codeblock `bash`, bei Bedarf | was die Person selbst eintippt, weil Claude Code es nicht ausführen darf oder soll. Der Satz nennt das Terminal und den Grund. |
@@ -157,11 +159,22 @@ ersten Zeile. Jeder Kasten hat genau eine Aufgabe.
 |---|---|---|
 | `[!NOTE]` | **In diesem Schritt**, **Am Ende dieser Lektion** | Orientierung |
 | `[!IMPORTANT]` | **Selbst prüfen** | Kontrolle von Hand |
-| `[!WARNING]` | **Ab hier geht absichtlich etwas kaputt.**, **Ab hier wird gelöscht.** | absichtliche Störung, Löschen |
-| `[!TIP]`, `[!CAUTION]` | | nicht verwendet |
+| `[!WARNING]` | **Ab hier geht absichtlich etwas kaputt.** | absichtliche Störung, Löschen |
+| `[!CAUTION]` | **Diese Lektion braucht einen Abbau.**, **Hier baust du ab.** | Kosten, die weiterlaufen, und der Schritt, der sie beendet |
+| `[!TIP]` | | nicht verwendet |
 
-Pro Schritt stehen höchstens zwei Kästen, dazu bei Bedarf die Warnung. Mehr Kästen heben
-nichts mehr hervor.
+Pro Schritt stehen höchstens zwei Kästen, dazu bei Bedarf die Warnung oder der Abbau. Mehr
+Kästen heben nichts mehr hervor.
+
+Der rote Kasten `[!CAUTION]` ist für Lektionen, die etwas starten, das weiter kostet, bis man
+es abbaut. Er steht genau zweimal:
+
+1. ganz oben, vor "Am Ende dieser Lektion", mit dem Preis und einem Link auf den Schritt, der
+   abbaut. Der Preis steht nur hier, damit eine Korrektur eine Stelle trifft.
+2. in diesem Schritt, an der Stelle der Warnung. Er sagt, was zerstört wird und woran man
+   erkennt, dass der Abbau fertig ist.
+
+Sonst kommt Rot in einer Lektion nicht vor.
 
 `<details>` ist für alles, was man zum Durcharbeiten nicht braucht: die Begründung hinter
 einem Befehl, den Vergleich mit einer früheren Lektion, Antworten zu Übungen, einen Prompt
@@ -282,3 +295,6 @@ Code, im Produkt oder in der Console stehen. Deutsche Wörter bleiben, wo sie ü
   Was nach dem letzten Testlauf geändert wurde, ist im Commit genannt.
 - [ ] Alle Mermaid-Diagramme werden auf GitHub dargestellt.
 - [ ] Die Schrittnummern in der Karte, im Ablauf und in "Wenn etwas schiefgeht" stimmen.
+- [ ] Startet die Lektion etwas, das weiter kostet, steht ganz oben der rote Kasten mit dem
+  Preis und einem Link auf den Schritt, der abbaut, und dieser Schritt hat den zweiten roten
+  Kasten. Der Link führt zur richtigen Überschrift.
