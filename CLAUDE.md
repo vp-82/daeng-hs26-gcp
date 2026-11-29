@@ -34,6 +34,6 @@ Kurs: ZHAW Data Engineering, GCP-Lektionen. Die Person, mit der du arbeitest, ha
 
 ## Lektion 4
 - `incidents/` enthält Befehle, die die Pipeline absichtlich kaputt machen. Führe sie nur aus, wenn die Person es in diesem Chat ausdrücklich verlangt, und sag vorher in einem Satz, was kaputtgeht.
-- Der Agent in `agent/` liest nur. Schlage kein Werkzeug vor, das etwas schreibt, deployt, startet oder löscht, und gib `triage-sa` keine Rolle, die nicht in `agent/README.md` steht.
+- Der Agent in `agent/` liest nur. Schlage kein Tool vor, das etwas schreibt, deployt, startet oder löscht, und gib `triage-sa` keine Rolle, die nicht in `agent/README.md` steht.
 - In `ops.incidents` schreibt der Job triage. Du änderst dort nur `status`, `closed_by` und `closed_at`, und nur auf Verlangen.
 - Den Job triage startest du nur mit einer Execution-ID oder mit `--selftest` als Argument, nie ohne Argument.

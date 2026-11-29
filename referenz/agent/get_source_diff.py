@@ -1,12 +1,12 @@
-"""Musterlösung zur dritten Übung in Lektion 4: das fehlende Werkzeug.
+"""Musterlösung zur dritten Übung in Lektion 4: das fehlende Tool.
 
 Der Agent liest in Schritt 8, dass der Load-Job mit WRITE_APPEND schreibt und dass kurz davor
-ein Deploy war. Die Codeänderung selbst sieht er nicht, dafür hat er kein Werkzeug. Dieses hier
+ein Deploy war. Die Codeänderung selbst sieht er nicht, dafür hat er kein Tool. Dieses hier
 holt die Quellarchive der letzten drei Deployments eines Jobs aus dem Bucket, in dem Cloud Run
 sie ablegt (run-sources-PROJEKT-ID-REGION, als ZIP), und gibt die Unterschiede zwischen je zwei
 aufeinanderfolgenden Builds zurück, mit ihren Zeiten. Drei statt zwei, weil nach Schritt 10
 der neueste Build die Reparatur ist: Das Modell kennt die Zeit der Execution und wählt das
-Paar davor. Damit wird aus dem Schluss ein Fakt.
+Paar davor. Damit wird aus der Schlussfolgerung ein Fakt.
 
 Einbauen: die Funktion ans Ende von agent/tools.py kopieren, in die Liste ALL eintragen,
 triage-sa die Rolle Storage Object Viewer auf dem Bucket run-sources-PROJEKT-ID-europe-west6

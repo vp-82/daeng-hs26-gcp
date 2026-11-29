@@ -1,4 +1,7 @@
-"""Erzeugt die SVGs für Lektion 4, Schritt 3, im Stil der Grafiken aus Lektion 3."""
+"""Erzeugt das SVG für Lektion 4, Schritt 3, im Stil der Grafiken aus Lektion 3.
+
+Regel für Grafiken (docs/STIL.md): Beschriftungen, keine Sätze. Was erklärt werden muss,
+steht im Text oder in einer Tabelle neben der Grafik."""
 
 SANS = "-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif"
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"
@@ -49,76 +52,65 @@ def frame(h, title, desc, body):
 '''
 
 
-# Grafik 1: die vier Teile, die Schleife, die Grenze -------------------------------------------
-def schleife():
+# Der Aufbau des Agenten: Eingaben, Loop, Diagnose, und der eine Schreibzugriff ----------------
+def part(x, y, w, h, title, ident, desc, fill=FILL, stroke=GREY, code=True):
+    """Kasten mit drei Zeilen: Begriff, Bezeichner im Code (code=True) oder Zusatz, Stichwort."""
+    cx = x + w / 2
+    return "\n".join([
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" stroke="{stroke}"/>',
+        text(cx, y + 19, title, 13, "middle", 700),
+        text(cx, y + 36, ident, 11.5, "middle", 400, mono=code, fill=GREY),
+        text(cx, y + 53, desc, 12, "middle"),
+    ])
+
+
+def agent():
     b = []
-    # Grenze: das Modell liest und zieht Schlüsse (gestrichelter Kasten)
-    b.append(f'<rect x="30" y="66" width="700" height="382" rx="8" fill="#ffffff" stroke="{BLUE}" stroke-dasharray="6 5"/>')
-    b.append(text(44, 86, "Das Modell liest und zieht Schlüsse. Alles hier drin darf nur lesen.", 12.5, "start", 700, fill=BLUE))
-    # Drei Eingaben links
-    b.append(box(44, 104, 210, 70, "INSTRUCTION", ["die Methode in fünf Schritten,", "kein Vorfall, keine Ursache"]))
-    b.append(box(44, 190, 210, 70, "Diagnose", ["das Schema: 6 Kategorien,", "Fakten getrennt von Schlüssen"]))
-    b.append(box(44, 276, 210, 70, "tools.py", ["zehn Werkzeuge + BigQuery,", "Docstrings als Anleitung"]))
-    b.append(text(149, 376, "+ ein Satz: \"Execution X ist gescheitert\"", 12, "middle"))
+    # Rahmen: alles darin hat nur Lesezugriff
+    b.append(f'<rect x="30" y="66" width="700" height="334" rx="8" fill="#ffffff" stroke="{BLUE}" stroke-dasharray="6 5"/>')
+    b.append(text(44, 87, "nur Lesezugriff", 12.5, "start", 700, fill=BLUE))
+    # Vier Eingaben links
+    ys = (100, 170, 240, 310)
+    b.append(part(44, ys[0], 226, 62, "Execution-ID", "Argument des Jobs", "die Eingabe, pro Lauf anders",
+                  code=False))
+    b.append(part(44, ys[1], 226, 62, "Instruction", "INSTRUCTION in main.py", "Vorgehen in fünf Schritten"))
+    b.append(part(44, ys[2], 226, 62, "Tools", "tools.py und ADK", "10 eigene, dazu das BigQuery-Tool"))
+    b.append(part(44, ys[3], 226, 62, "Output-Schema", "Klasse Diagnose", "Kategorie, Fakten, Schlussfolgerungen"))
     # Modell in der Mitte
-    b.append(box(330, 190, 170, 70, "Modell", ["gemini-3.8-flash", "wählt das nächste Werkzeug"], fill=BLUEFILL, stroke=BLUE, mono_title=False))
-    for y in (139, 225, 311):
-        b.append(arrow(254, y, 328, 225 if y != 225 else 225))
-    # Werkzeug rechts
-    b.append(box(560, 190, 150, 70, "Werkzeug", ["läuft, liest, antwortet", "knapp und fest begrenzt"], mono_title=False))
-    b.append(arrow(500, 212, 558, 212, "ruft auf", 529, 200))
-    b.append(arrow(558, 240, 500, 240, "Antwort in den Prompt", 529, 290))
-    b.append(text(529, 272, "bis zu 30 Mal, höchstens 10 Minuten", 11.5, "middle", 400, fill=GREY))
-    # Schleifenpfeil nach oben (Rückkopplung)
-    b.append(f'<path d="M635 190 V150 H415 V188" fill="none" stroke="{GREY}" stroke-width="2.5"/>')
-    b.append(f'<path d="M415 190 l-6 -10 h12 z" fill="{GREY}"/>')
-    b.append(text(525, 142, "wieder entscheiden", 12, "middle"))
-    # Ende: Schema gefüllt
-    b.append(arrow(415, 262, 415, 318))
-    b.append(box(300, 320, 230, 68, "Diagnose gefüllt", ["Kategorie, Fakten, Schlüsse,", "Ursache, Vorschlag, Konfidenz"], mono_title=False))
-    b.append(text(415, 414, "Das Modell hat kein Werkzeug, das schreibt, deployt, startet oder löscht.", 12, "middle"))
-    b.append(text(415, 432, "Das BigQuery-Werkzeug hat die Schreibsperre, der Service-Account kein Schreibrecht auf raw.", 12, "middle"))
-    # Ausserhalb der Grenze: das Programm schreibt
-    b.append(arrow(530, 354, 770, 354))
-    b.append(box(772, 308, 240, 92, "write_row()", ["das Programm, nicht das Modell,", "schreibt eine Zeile nach", "ops.incidents, Status offen"], fill=FILL, stroke=INK))
-    b.append(text(892, 426, "Schreibrecht nur hier, in IAM.", 12, "middle", 700))
-    b.append(text(892, 444, "Die Grenze steht zweimal: im Code, in IAM.", 12, "middle"))
-    # Vier Teile Legende unten
-    b.append(f'<path d="M30 462 H1014" stroke="{LINE}" stroke-width="1.5"/>')
-    b.append(text(30, 484, "Die vier Teile jedes Agenten:", 12.5, "start", 700))
-    b.append(text(232, 484, "Schema (Diagnose)  ·  Anweisung (INSTRUCTION)  ·  Werkzeuge (tools.py)  ·  Lauf (triage() startet die Schleife, ADK führt sie)", 12, "start"))
-    return frame(506, "Die Schleife des Agenten, und wo die Grenze steht",
-                 "Das Modell liest und zieht Schlüsse. Anweisung, Schema und Werkzeuge gehen ins Modell. Das Modell wählt ein Werkzeug, das Werkzeug liest und antwortet, die Antwort geht in den Prompt, das Modell entscheidet wieder, bis zu 30 Mal und höchstens 10 Minuten, bis das Schema gefüllt ist. Alles im gestrichelten Kasten darf nur lesen. Ausserhalb schreibt write_row(), das Programm, eine Zeile nach ops.incidents. Die Grenze steht zweimal: im Code und in IAM.",
-                 "\n".join(b))
-
-
-# Grafik 2: drei Regeln für Werkzeuge ----------------------------------------------------------
-def regeln():
-    b = []
-    cols = [
-        ("Nur bekannte Ressourcen", ["Projekt, Workflow, Scan und die", "erlaubten Jobs stehen in der", "Konfiguration des Jobs, nicht im", "Modell. Es wählt aus dieser Liste", "und kann keine Ressource erfinden."],
-         'get_job("ingest-gtfs")  ✓', 'get_job("prod-db")  ✗ unbekannt'),
-        ("Knappe Antworten", ["Felder statt Rohtext, feste", "Obergrenzen: 5 Executions,", "40 Logzeilen, 20 Audit-Einträge.", "Jede Antwort wandert in jeden", "weiteren Modellaufruf mit."],
-         "Aufruf 1 trägt 5 KB, Aufruf 8 trägt 40 KB:", "jede Antwort zählt jedes Mal neu"),
-        ("Kein Absturz", ["Ein Fehler im Werkzeug kommt", "als Ergebnis zurück, nicht als", "Exception. Sonst bricht der Lauf", "ab, und das Modell kann nicht", "anders weitersuchen."],
-         '{"status": "ERROR", "error": "403 …"}', "→ das Modell nimmt ein anderes Werkzeug"),
-    ]
-    x = 30
-    for title, lines, ex1, ex2 in cols:
-        b.append(f'<rect x="{x}" y="66" width="318" height="196" rx="6" fill="#ffffff" stroke="{GREY}"/>')
-        b.append(text(x + 159, 90, title, 13.5, "middle", 700))
-        for i, l in enumerate(lines):
-            b.append(text(x + 159, 112 + 17 * i, l, 12, "middle"))
-        b.append(f'<rect x="{x + 12}" y="204" width="294" height="46" rx="4" fill="{FILL}" stroke="{LINE}"/>')
-        b.append(text(x + 159, 223, ex1, 11.5, "middle", 400, mono=True))
-        b.append(text(x + 159, 241, ex2, 11.5, "middle", 400, mono=True))
-        x += 333
-    return frame(280, "Drei Regeln für Werkzeuge, oben in tools.py",
-                 "Nur bekannte Ressourcen: das Modell wählt aus der Konfiguration des Jobs, es kann keine erfinden. Knappe Antworten: Felder statt Rohtext und feste Obergrenzen, weil jede Antwort in jeden weiteren Modellaufruf mitwandert. Kein Absturz: Fehler kommen als Ergebnis zurück, damit das Modell anders weitersuchen kann.",
+    b.append(part(350, 184, 170, 62, "Modell", "gemini-3.8-flash", "wählt den nächsten Tool Call",
+                  fill=BLUEFILL, stroke=BLUE))
+    for y, ty in zip(ys, (196, 208, 222, 234)):
+        b.append(arrow(270, y + 31, 348, ty))
+    # Tool rechts, ein Loop aus zwei Pfeilen
+    b.append(part(580, 184, 130, 62, "Tool", "eine Python-Funktion", "liest und antwortet", code=False))
+    b.append(arrow(520, 203, 578, 203, "Tool Call", 549, 194))
+    b.append(arrow(578, 229, 520, 229, "Antwort", 549, 246))
+    b.append(text(549, 170, "Loop: höchstens 30 Modellaufrufe, 10 Minuten", 11.5, "middle", 400, fill=GREY))
+    # Ergebnis
+    b.append(arrow(435, 248, 435, 308))
+    b.append(part(330, 310, 210, 62, "Diagnose", "das ausgefüllte Schema", "Ursache, Vorschlag, Konfidenz",
+                  code=False))
+    b.append(text(716, 390, "BigQuery-Tool mit WriteMode.BLOCKED  ·  triage-sa ohne Rolle auf raw", 11.5, "end", 400, fill=GREY))
+    # Ausserhalb des Rahmens: das Programm schreibt
+    b.append(arrow(540, 341, 770, 341))
+    b.append(part(772, 310, 240, 62, "Programm", "write_row()", "eine Zeile in ops.incidents", stroke=INK))
+    b.append(text(892, 392, "einziger Schreibzugriff", 12.5, "middle", 700))
+    b.append(text(892, 410, "abgesichert im Code und in IAM", 12, "middle"))
+    # Legende
+    b.append(f'<path d="M30 424 H1014" stroke="{LINE}" stroke-width="1.5"/>')
+    b.append(text(30, 446, "Vier Teile eines Agenten:", 12.5, "start", 700))
+    b.append(text(200, 446, "Modell  ·  Instruction  ·  Tools  ·  Loop", 12.5, "start"))
+    b.append(text(1014, 446, "hier zusätzlich: ein Output-Schema", 12, "end", 400, fill=GREY))
+    return frame(468, "Aufbau des Triage-Agenten",
+                 "Execution-ID, Instruction, Tools und Output-Schema gehen ins Modell. Im Loop wählt das "
+                 "Modell einen Tool Call, das Tool liest und antwortet, höchstens 30 Modellaufrufe und "
+                 "10 Minuten lang. Am Ende steht die Diagnose als ausgefülltes Schema. Alles im "
+                 "gestrichelten Rahmen hat nur Lesezugriff. Ausserhalb schreibt das Programm mit "
+                 "write_row() eine Zeile in ops.incidents. Das ist der einzige Schreibzugriff, "
+                 "abgesichert im Code und in IAM.",
                  "\n".join(b))
 
 
 if __name__ == "__main__":
-    open("lektion-4-schritt-3-schleife.svg", "w").write(schleife())
-    open("lektion-4-schritt-3-regeln.svg", "w").write(regeln())
+    open("lektion-4-schritt-3-agent.svg", "w", encoding="utf-8").write(agent())
     print("ok")

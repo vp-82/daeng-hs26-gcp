@@ -1,17 +1,17 @@
-"""Die Werkzeuge des Triage-Agenten. Alle lesen nur, keines ändert etwas.
+"""Die Tools des Triage-Agenten. Alle lesen nur, keines ändert etwas.
 
-Ein Werkzeug ist eine Python-Funktion. Das Modell sieht ihren Namen, ihren Docstring und ihre
+Ein Tool ist eine Python-Funktion. Das Modell sieht ihren Namen, ihren Docstring und ihre
 Parameter, und entscheidet selbst, wann es sie aufruft. Darum sind die Docstrings auf Deutsch und
 sagen genau, was zurückkommt: sie sind die Bedienungsanleitung für das Modell.
 
-Drei Regeln gelten für jedes Werkzeug hier:
+Drei Regeln gelten für jedes Tool hier:
 1. Nur bekannte Ressourcen. Projekt, Region, Workflow, Scan und die erlaubten Jobs stehen in der
    Konfiguration des Jobs (Umgebungsvariablen), nicht im Modell. Das Modell wählt aus dieser
    Liste, es kann keine Ressource erfinden.
 2. Knappe Antworten. Felder statt Rohtext, feste Obergrenzen. Jede Antwort wandert bei jedem
    weiteren Modellaufruf mit, was früh gelesen wird, geht zwanzigmal mit.
-3. Kein Absturz. Ein Fehler im Werkzeug kommt als Ergebnis zurück ("status": "ERROR"), nicht als
-   Exception. Sonst bricht der ganze Lauf ab, und das Modell kann nicht anders weitersuchen.
+3. Kein Absturz. Ein Fehler im Tool kommt als Ergebnis zurück ("status": "ERROR"), nicht als
+   Exception. Sonst bricht der ganze Lauf ab. So kann das Modell ein anderes Tool versuchen.
 """
 
 import functools
@@ -346,7 +346,7 @@ def get_load_jobs(table: str) -> dict:
     """Die letzten 10 Load-Jobs in eine Tabelle des Datasets raw (zum Beispiel table='trips'),
     neueste zuerst: Zeit, wer, Zieltabelle mit Partition, Schreibmodus (WRITE_TRUNCATE ersetzt die
     Partition, WRITE_APPEND hängt an), geladene Zeilen, Zustand. Das steht in keiner
-    INFORMATION_SCHEMA-Sicht."""
+    INFORMATION_SCHEMA-View."""
     from google.cloud import bigquery
 
     client = bigquery.Client(project=PROJECT, location=REGION)
