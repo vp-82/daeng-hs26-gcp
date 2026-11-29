@@ -118,25 +118,45 @@ Voraussetzung ist der Stand nach Lektion 2: `transform/` enthält dein dbt-Proje
 spielt heute keine Rolle. Die dbt-Modelle nehmen die neueste. Wer Lektion 1 und 2 nicht gemacht
 hat, stellt den Stand mit [SCHNELLSTART.md](SCHNELLSTART.md) in einer Stunde her.
 
+Die Befehle in diesem Abschnitt tippst du selbst. Claude Code startest du mit dem letzten.
+
 Im Terminal, im Ordner `daeng-hs26-gcp`:
 
 ```bash
 git pull
 gcloud auth login
 gcloud auth application-default login
+gcloud config get-value project
 claude
 ```
+
+`gcloud config get-value project` zeigt dein Projekt. Wie in Lektion 2 nennen die Prompts
+keine Projekt-ID. Erst wenn das richtige Projekt aktiv ist, startest du Claude Code.
 
 Das Repo hat neue Dateien (`alerts/`, `transform/SPEC-ALERTS.md`,
 `referenz/transform-alerts/`, `pipeline/workflow-alerts.yaml`) und neue Zeilen in `CLAUDE.md`.
 Dein eigenes `transform/` bleibt vom `git pull` unberührt, weil die neuen Dateien anders
-heissen als deine. Starte Claude Code neu, damit es die neuen Regeln liest.
+heissen als deine. Lief Claude Code schon vor dem `git pull`, startest du es neu, damit es die
+neuen Regeln liest.
 
-Wie in Lektion 2 nennen die Prompts keine Projekt-ID. Prüfe, dass dein Projekt aktiv ist:
+Öffne danach ein zweites Terminal im selben Ordner. Ab jetzt gibt es zwei Arten von
+Befehlen, und jeder Codeblock sagt mit seinem Titel, zu welcher er gehört.
 
-```bash
-gcloud config get-value project
-```
+| Titel über dem Codeblock | Wer führt die Befehle aus | Wo | Was du tust |
+|---|---|---|---|
+| **Befehle** | Claude Code, nach deinem Prompt | im ersten Terminal, in Claude Code | Du tippst nichts. Du vergleichst, was Claude Code vorschlägt, mit der Liste und gibst frei. |
+| **Selbst tippen** | du | im zweiten Terminal | Du tippst oder kopierst die Befehle. Claude Code führt sie nicht aus, und kein Prompt verlangt sie. |
+
+Eine Ausnahme steht jeweils unter **Darf abweichen**: Sperrt der Auto-Modus einen Befehl aus
+**Befehle**, führst du ihn in Claude Code mit der `!`-Zeile aus, die es anbietet. Auch das
+geschieht im ersten Terminal.
+
+Heute tippst du an zwei Stellen selbst:
+
+| Schritt | Selbst tippen | Warum nicht Claude Code |
+|---|---|---|
+| 6 | `git status` | Du siehst selbst nach, welche Dateien Claude Code angelegt hat. |
+| 7 | `cp -R` mit der Musterlösung, nur falls dein dbt-Projekt nicht baut | Claude Code liest `referenz/` laut `CLAUDE.md` nur, wenn du es ausdrücklich verlangst. |
 
 ### So ist jeder Schritt aufgebaut
 
@@ -144,7 +164,8 @@ gcloud config get-value project
 |---|---|
 | **In diesem Schritt** | das Ziel, was du tust, und ob du warten musst |
 | **Prompt** | was du in Claude Code einfügst |
-| **Befehle** | die Liste zum Vergleichen: Diese Befehle sollte Claude Code ausführen |
+| **Befehle** | was Claude Code auf den Prompt hin ausführt. Die Liste ist zum Vergleichen da, du tippst sie nicht. |
+| **Selbst tippen** | was du selbst im zweiten Terminal eintippst. Claude Code führt diese Befehle nicht aus. |
 | **Im Output von Claude Code** | was vorkommen muss, was abweichen darf, und wann du stoppst |
 | **Selbst prüfen** | was du mit eigenen Augen siehst, bevor du weitergehst |
 | **Einordnung** | was der Schritt zeigt |
@@ -763,6 +784,17 @@ auf mein OK.
 - **Stopp, wenn:** Claude Code gleich deployen will. Die Rolle und der Job kommen in Schritt
   7, mit eigenen Prompts.
 
+**Selbst tippen**
+
+Im zweiten Terminal, bevor du dein OK gibst. Claude Code führt diesen Befehl nicht aus, weil
+du selbst nachsiehst, welche Dateien es angelegt hat.
+
+```bash
+git status
+```
+
+Die Ausgabe zeigt in `transform/` nur neue Dateien, wenn du dort nichts committet hast.
+
 > [!IMPORTANT]
 > **Selbst prüfen**
 >
@@ -779,8 +811,7 @@ auf mein OK.
 >   `keine`. Das ist Entscheidung 3.
 > - [ ] `alert_decisions.sql`: ein `var(...)` für die Mindestdauer. Die Schwelle ist eine
 >   Zahl.
-> - [ ] `git status` zeigt nur neue Dateien in `transform/`, wenn du dort nichts committet
->   hast.
+> - [ ] `git status` hat im zweiten Terminal in `transform/` nur neue Dateien gezeigt.
 
 ---
 
@@ -870,13 +901,20 @@ parallel. Danach laufen die Tests.
 <summary>Dein Projekt baut nicht, oder dbt endet mit einem Fehler, den du nicht in zwei
 Minuten verstehst</summary>
 
-Kopiere die Musterlösung in dein Projekt und deploye nochmals mit Prompt 2. Der Befehl kopiert
-nur die drei Ordner und ersetzt darin die Dateien mit denselben Namen. Dein Projekt aus
-Lektion 2 bleibt.
+Kopiere die Musterlösung in dein Projekt und deploye danach nochmals.
+
+**Selbst tippen**
+
+Im zweiten Terminal. Claude Code führt diesen Befehl nicht aus, weil es `referenz/` laut
+`CLAUDE.md` nur liest, wenn du es ausdrücklich verlangst.
 
 ```bash
 cp -R referenz/transform-alerts/models referenz/transform-alerts/seeds referenz/transform-alerts/tests transform/
 ```
+
+Der Befehl gibt nichts aus. Er kopiert nur die drei Ordner und ersetzt darin die Dateien mit
+denselben Namen. Dein Projekt aus Lektion 2 bleibt. Gib danach in Claude Code nochmals
+Prompt 2.
 
 </details>
 
@@ -1311,7 +1349,7 @@ danach in `marts.alert_decisions`.
 | Schritt | Symptom | Ursache | Was tun |
 |---|---|---|---|
 | 1 | Die erste Zeile ist eine andere Meldung als Meggen - Immensee, oder data.sbb.ch lehnt `order_by` ab. | Die Sortierung wirkt nicht. | Den Filter enger setzen, dann gibt es genau eine Zeile: `where=startswith(published,'2026-10-27T03:34')`, ohne `order_by`. |
-| 3 | `gcloud run jobs execute` kennt `--update-env-vars` nicht. | gcloud ist zu alt. | `gcloud components update`. Oder den Job mit `gcloud run jobs update` auf das Fenster setzen, ausführen und die beiden Variablen danach mit `--remove-env-vars` wieder entfernen. Sonst lädt der Job jeden Tag den Oktober. |
+| 3 | `gcloud run jobs execute` kennt `--update-env-vars` nicht. | gcloud ist zu alt. | Tippe selbst im zweiten Terminal `gcloud components update` und gib den Prompt nochmals. Oder lass Claude Code den Job mit `gcloud run jobs update` auf das Fenster setzen, ausführen und die beiden Variablen danach mit `--remove-env-vars` wieder entfernen. Sonst lädt der Job jeden Tag den Oktober. |
 | 3, 9 | Der Ingest endet mit HTTP 429 von data.sbb.ch. | mehr als 6000 Anfragen an einem Tag von derselben Adresse. Das passiert nur, wenn viele Leute hinter derselben Adresse sitzen oder ein Job in einer Schleife läuft. | Am nächsten Tag ist das Kontingent wieder da. |
 | 3 | data.sbb.ch liefert für den Oktober weniger als 544 Zeilen. | Der Publisher liefert den Monat nicht mehr vollständig. | Die Dateien des Oktobers liegen im Repo. `referenz/alerts/2026-10/README.md` nennt den Befehl zum Laden. |
 | 4 | `AI.GENERATE` meldet `does not have the permission to access or use the endpoint`. | Die Rolle für den Service-Account der Verbindung gilt noch nicht überall. Auch der Dry run meldet das. | Zwei bis drei Minuten warten, dann dieselbe Abfrage nochmals. Nichts ändern. |
@@ -1324,7 +1362,7 @@ danach in `marts.alert_decisions`.
 | 7 | Der Test `assert_stg_stops_covers_seed` schlägt fehl. | Eine Haltestelle in `vbl_bahnhoefe.csv` heisst im Fahrplan anders. | Mit einer Abfrage auf `raw.stops` den richtigen Namen suchen (`stop_name LIKE '%Emmenbrücke%'`), die Datei anpassen, den Job nochmals starten. |
 | 7 | `WARN` bei `assert_extracted_stations_exist` | Das ist kein Fehler, siehe Schritt 7. | Die betroffene Meldung bekommt keine Buslinien und damit die Stufe `keine`. |
 | 7 | Der Test `assert_extracted_begin_matches_source` schlägt fehl. | Das Sprachmodell hat eine andere Zeit im Text für den Beginn gehalten. Meistens ist der Text ungewöhnlich aufgebaut. | Die Zeile ansehen und mit dem Prompt aus Schritt 4 nachvollziehen. Der Test tut, was er soll. |
-| 7 | Deine erzeugte Fassung baut nicht. | | Die Musterlösung mit dem Befehl aus Schritt 7 kopieren (nur die drei Ordner `models`, `seeds`, `tests`) und den Job mit Prompt 2 nochmals deployen. Hat deine Fassung Testdateien mit anderen Namen angelegt, lösch sie vorher. Sonst laufen die Tests doppelt. |
-| 9 | Der Workflow scheitert in `run_ingest` mit `PERMISSION_DENIED`. | `workflow-sa` fehlt Cloud Run Invoker auf `ingest-alerts`. Die Rolle gilt pro Job. Oder sie ist gerade erst vergeben. | Die Rolle setzen oder eine Minute warten, dann `gcloud workflows run alerts-pipeline --location=europe-west6`. |
+| 7 | Deine erzeugte Fassung baut nicht. | | Die Musterlösung mit dem Befehl unter **Selbst tippen** in Schritt 7 kopieren (nur die drei Ordner `models`, `seeds`, `tests`) und in Claude Code nochmals Prompt 2 geben. Hat deine Fassung Testdateien mit anderen Namen angelegt, lösch sie vorher. Sonst laufen die Tests doppelt. |
+| 9 | Der Workflow scheitert in `run_ingest` mit `PERMISSION_DENIED`. | `workflow-sa` fehlt Cloud Run Invoker auf `ingest-alerts`. Die Rolle gilt pro Job. Oder sie ist gerade erst vergeben. | Lass Claude Code die Rolle setzen, oder warte eine Minute. Lass es dann den Workflow nochmals starten, mit `gcloud workflows run alerts-pipeline --location=europe-west6`. |
 | alle | Claude Code sagt, ein Befehl sei gesperrt, und nennt den Auto-Modus. | Der Auto-Modus lässt diesen Befehl nicht zu. Ein Fehler liegt nicht vor. | Den Befehl lesen, mit der Liste vergleichen und mit der `!`-Zeile ausführen, die Claude Code anbietet. |
 | alle | Claude Code will etwas ausführen, das nicht in der Liste steht. | | Nicht freigeben. Frag im Chat, warum. |
