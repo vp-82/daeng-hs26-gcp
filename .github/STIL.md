@@ -28,6 +28,35 @@ Ein Schritt hat ein Thema. Tut ein Schritt zwei Dinge, wird er geteilt (6a, 6b).
 die Nummern der anderen Schritte stehen. Die Überschrift nennt dieses Thema als Nomen oder
 als Tätigkeit: "Vorfall 1 reparieren", "Tool Calls und Kosten".
 
+### Exkurs
+
+Ein Exkurs erklärt ein Programm, das eine Lektion benutzt und nicht selbst einführt:
+`docs/EXKURS-NAME.md`. Er hat keine Schritte, keine Prompts und keine Kästen, und er ist in
+fünf Minuten gelesen, höchstens rund 150 Zeilen.
+
+Läuft ein Programm durch mehrere Lektionen, wie dbt, darf der Exkurs tiefer gehen. Dann
+folgen nach dem Beispiel Abschnitte zum Nachschlagen, jeder mit einer Tabelle und einer
+Spalte "Im Kurs", und ein Abschnitt mit einer Zeile pro Lektion. Der erste Absatz sagt, bis
+wohin man für die erste Lektion lesen muss. Ein Abschnitt zum Nachschlagen darf das Beispiel
+um ein Stück erweitern: eingeleitet mit **Im Beispiel**, mit dem geänderten Code und der
+Ausgabe aus dem Probelauf. Höchstens rund 450 Zeilen.
+
+Ein Exkurs erklärt einen Begriff vollständig genug, dass er später nicht korrigiert werden
+muss. "Ein dbt-Modell ist eine Datei mit einem `SELECT`" ist zu kurz, wenn zum dbt-Modell
+auch Konfiguration, Tests und Abhängigkeiten gehören.
+
+| Abschnitt | Inhalt |
+|---|---|
+| Wozu | das Problem, das das Programm löst, als Tabelle: ohne und mit |
+| Die Idee | das Konzept in drei bis fünf Sätzen oder Punkten, höchstens eine Grafik |
+| Ein Beispiel | so klein, dass man es ganz liest. Die Ausgabe stammt aus einem eigenen Probelauf. |
+| Begriffe | eine Tabelle: Begriff, Bedeutung |
+| Gut zu wissen | bei Bedarf, höchstens drei Punkte |
+| Weiterlesen | höchstens sechs Quellen, je mit einem Satz, was man dort findet. Zuerst die Dokumentation des Herstellers. |
+
+Die Lektion verlinkt den Exkurs in "Worum es geht" und an der Stelle, an der das Programm
+zum ersten Mal gebraucht wird. Das README nennt alle Exkurse.
+
 ## 2. Aufbau eines Schritts
 
 Die Blöcke stehen immer in dieser Reihenfolge und heissen immer gleich. Blöcke mit dem

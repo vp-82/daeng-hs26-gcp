@@ -26,7 +26,8 @@ Scheitert etwas, soll jemand eine E-Mail bekommen. Dafür kommen drei Teile dazu
 - ein Alarm
 
 Wenn du dbt noch nicht kennst, lies zuerst den [Exkurs zu dbt](EXKURS-DBT.md). Er erklärt an
-einem kleinen Beispiel, was dbt macht. Du brauchst dafür etwa fünf Minuten.
+einem kleinen Beispiel, was dbt macht. Für diese Lektion genügen die Abschnitte bis und mit "Was
+dbt daraus macht".
 
 Wie die Spezifikation zur Transformation in einem Team aussähe, zeigt
 [SPEC-IM-TEAM.md](SPEC-IM-TEAM.md). Das Dokument erklärt auch, warum die Prompts hier so
@@ -266,11 +267,11 @@ Teil, in dem der Fehler liegt. Eine zweite Frage braucht nur einen zweiten Mart.
 
 **Was dbt dabei tut**
 
-dbt ist das Programm, das diese Tabellen in der richtigen Reihenfolge in BigQuery baut. Jede
-Tabelle ist eine SQL-Datei, ein dbt-Modell. Ein dbt-Modell verweist mit `ref()` auf das
-dbt-Modell, von dem es liest, und aus diesen Verweisen kennt dbt die Reihenfolge. Danach laufen
-Tests: Ist der Schlüssel eindeutig, ist die Spalte nie leer, kommen alle 14 Tage des Fensters
-vor. Scheitert ein Test, bricht dbt ab.
+dbt ist das Programm, das diese Tabellen in der richtigen Reihenfolge in BigQuery baut. Zu jeder
+Tabelle gehört ein dbt-Modell. Sein sichtbarster Teil ist eine SQL-Datei mit der Abfrage. Ein
+dbt-Modell verweist mit `ref()` auf das dbt-Modell, von dem es liest, und aus diesen Verweisen
+kennt dbt die Reihenfolge. Danach laufen Tests: Ist der Schlüssel eindeutig, ist die Spalte nie
+leer, kommen alle 14 Tage des Fensters vor. Scheitert ein Test, bricht dbt ab.
 
 Im [Exkurs zu dbt](EXKURS-DBT.md) siehst du beides an einem Beispiel: einen Lauf, in dem alle
 Tests bestehen, und einen, in dem ein Test scheitert.
@@ -516,8 +517,8 @@ Der Befehl gibt nichts aus. Er ersetzt die Dateien in `transform/` durch die der
 > - [ ] [IAM](https://console.cloud.google.com/iam-admin/iam) → IAM: `transform-sa` hat zwei
 >   Rollen.
 > - [ ] [Cloud Run](https://console.cloud.google.com/run/jobs) → Jobs → `transform-gtfs` →
->   Ausführungen: Die Execution hat ein grünes Häkchen. Die Zusammenfassung von dbt im Log nennt
->   keinen Test mit `FAIL`.
+>   Ausführungen: Die Execution hat ein grünes Häkchen. Im Log steht bei keinem Test `FAIL`, und
+>   die Zusammenfassung von dbt nennt `ERROR=0`.
 > - [ ] [BigQuery](https://console.cloud.google.com/bigquery): drei neue Datasets, `staging`,
 >   `intermediate` und `marts`. Der Job hat sie angelegt.
 
