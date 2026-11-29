@@ -25,8 +25,8 @@ Scheitert etwas, soll jemand eine E-Mail bekommen. Dafür kommen drei Teile dazu
   der Transformation
 - ein Alarm
 
-Was dbt ist und wozu man es braucht, steht im [Exkurs: dbt](EXKURS-DBT.md), in fünf Minuten und
-an einem Beispiel mit zwei Tabellen.
+Wenn du dbt noch nicht kennst, lies zuerst den [Exkurs zu dbt](EXKURS-DBT.md). Er erklärt an
+einem kleinen Beispiel, was dbt macht. Du brauchst dafür etwa fünf Minuten.
 
 Wie die Spezifikation zur Transformation in einem Team aussähe, zeigt
 [SPEC-IM-TEAM.md](SPEC-IM-TEAM.md). Das Dokument erklärt auch, warum die Prompts hier so
@@ -309,8 +309,10 @@ dbt ist das Programm, das diese Tabellen in der richtigen Reihenfolge in BigQuer
 Tabelle ist eine SQL-Datei, ein dbt-Modell. Ein dbt-Modell verweist mit `ref()` auf das
 dbt-Modell, von dem es liest, und aus diesen Verweisen kennt dbt die Reihenfolge. Danach laufen
 Tests: Ist der Schlüssel eindeutig, ist die Spalte nie leer, kommen alle 14 Tage des Fensters
-vor. Scheitert ein Test, bricht dbt ab. Der [Exkurs: dbt](EXKURS-DBT.md) zeigt das an zwei
-Tabellen.
+vor. Scheitert ein Test, bricht dbt ab.
+
+Im [Exkurs zu dbt](EXKURS-DBT.md) siehst du beides an einem Beispiel: einen Lauf, in dem alle
+Tests bestehen, und einen, in dem ein Test scheitert.
 
 Zwei Entscheidungen in der Spezifikation gehören zum Data Engineering:
 
