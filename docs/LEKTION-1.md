@@ -70,18 +70,15 @@ Die Befehle in diesem Abschnitt tippst du selbst. Claude Code startest du mit de
 Im Terminal, im Ordner `daeng-hs26-gcp`:
 
 ```bash
+git pull
 gcloud auth login
 gcloud auth application-default login
-```
-
-Beide Male öffnet sich der Browser, und beide Male wählst du das ZHAW-Konto. Die Anmeldung von
-gcloud läuft bei ZHAW-Konten nach einigen Stunden ab. Mit einer frischen Anmeldung unterbricht
-dich das nicht mitten in der Lektion.
-
-```bash
-git pull
 claude
 ```
+
+Bei beiden Anmeldungen öffnet sich der Browser, und beide Male wählst du das ZHAW-Konto. Die
+Anmeldung von gcloud läuft bei ZHAW-Konten nach einigen Stunden ab. Mit einer frischen Anmeldung
+unterbricht dich das nicht mitten in der Lektion.
 
 Das Repo hat sich seit der Vorbereitung geändert. Lief Claude Code schon vor dem `git pull`,
 startest du es neu, damit es die neue `.claude/settings.json` liest.
@@ -100,14 +97,15 @@ Jeder Schritt hat dieselben Blöcke, in derselben Reihenfolge. Das gilt für all
 | **In diesem Schritt** | das Ziel, was du tust, und ob du warten musst |
 | **Prompt** | was du in Claude Code einfügst |
 | **Befehle** | was Claude Code auf den Prompt hin ausführt. Die Liste ist zum Vergleichen da, du tippst sie nicht. |
+| **Selbst tippen** | was du selbst in einem zweiten Terminal eintippst. Claude Code führt diese Befehle nicht aus. |
 | **Während du wartest** | was du dir in der Console ansiehst, solange ein Befehl läuft |
 | **Im Output von Claude Code** | was vorkommen muss, was abweichen darf, und wann du stoppst |
 | **Selbst prüfen** | was du mit eigenen Augen siehst, bevor du weitergehst |
 | **Einordnung** | was der Schritt zeigt |
 
-Spätere Lektionen haben drei Blöcke mehr: **Selbst tippen** für die wenigen Befehle, die du
-selbst eingibst, **Ausgangslage** und eine Warnung, wenn ein Schritt absichtlich etwas kaputt
-macht. In dieser Lektion tippst du nur die Befehle oben selbst.
+In dieser Lektion steht über jedem Codeblock eines Schritts **Befehle**. Du tippst heute nur die
+vier Befehle oben selbst. **Selbst tippen** kommt erst in späteren Lektionen vor, ebenso
+**Ausgangslage** und eine Warnung, wenn ein Schritt absichtlich etwas kaputt macht.
 
 So gehst du in jedem Schritt vor:
 
@@ -970,13 +968,13 @@ grünes Häkchen hat.
 
 | Schritt | Symptom | Ursache | Was tun |
 |---|---|---|---|
-| alle | `Reauthentication required` oder `token expired` bei einem gcloud-Befehl | Die Anmeldung ist abgelaufen. | Im Terminal `gcloud auth login` ausführen, bei Fehlern aus Programmen `gcloud auth application-default login`. Dann den Prompt in Claude Code wiederholen. Claude Code muss dafür nicht neu gestartet werden. |
+| alle | `Reauthentication required` oder `token expired` bei einem gcloud-Befehl | Die Anmeldung ist abgelaufen. | Du meldest dich in einem zweiten Terminal neu an, mit `gcloud auth login`, bei Fehlern aus Programmen mit `gcloud auth application-default login`. Gib danach in Claude Code den Prompt nochmals. Claude Code muss dafür nicht neu gestartet werden. |
 | 3 | `unrecognized arguments: --filter` bei `gcloud storage buckets get-iam-policy` | Dieser Befehl kennt `--filter` nicht, anders als `gcloud projects get-iam-policy`. | Claude Code schlägt vor, die Policy ohne Filter zu lesen und mit `grep` zu durchsuchen. Das ist richtig. Lass es den Befehl ausführen. |
-| 3, 7a | `Service account ... does not exist` beim Vergeben einer Rolle | Der Account ist gerade erst angelegt. IAM kennt ihn noch nicht überall. | Eine Minute warten, dann nur die Befehle für die Rollen wiederholen. |
-| 4 | Der Build scheitert mit `does not have storage.objects.get access`. | Das Compute-Standardkonto hat die Rolle Cloud Run Builder noch nicht (Schritt 3, Prompt 2), oder sie gilt noch nicht überall. | Eine Minute warten, dann den Deploy wiederholen. |
+| 3, 7a | `Service account ... does not exist` beim Vergeben einer Rolle | Der Account ist gerade erst angelegt. IAM kennt ihn noch nicht überall. | Eine Minute warten. Dann lässt du Claude Code nur die Befehle für die Rollen wiederholen. |
+| 4 | Der Build scheitert mit `does not have storage.objects.get access`. | Das Compute-Standardkonto hat die Rolle Cloud Run Builder noch nicht (Schritt 3, Prompt 2), oder sie gilt noch nicht überall. | Eine Minute warten. Dann lässt du Claude Code den Deploy wiederholen. |
 | 7a | zwei Executions nach einem Auslösen von Hand | Das kommt beim Auslösen von Hand gelegentlich vor. | Nichts. Beide laden dieselbe Version in dieselbe Partition. |
-| 8 | `The Dataplex service account ... required for this operation was not found` beim Anlegen des Scans | In einem neuen Projekt gibt es den Service Agent von Dataplex noch nicht. Google legt ihn nicht immer rechtzeitig von selbst an. | Die Meldung nennt den Befehl: `gcloud beta services identity create --service=dataplex.googleapis.com`. Danach eine Minute warten und nur das Anlegen des Scans wiederholen. Das Dataset `checks` gibt es dann schon. |
-| 8 | Dataplex meldet `Unrecognized name _PARTITIONDATE`. | In den zwei SQL-Regeln steht der volle Tabellenname und nicht `${data()}`. Meist ist dort die Projekt-ID falsch eingesetzt. | Die zwei Zeilen mit `FROM` in `checks/trips_quality.yaml` prüfen. |
+| 8 | `The Dataplex service account ... required for this operation was not found` beim Anlegen des Scans | In einem neuen Projekt gibt es den Service Agent von Dataplex noch nicht. Google legt ihn nicht immer rechtzeitig von selbst an. | Lass Claude Code den Befehl ausführen, den die Meldung nennt: `gcloud beta services identity create --service=dataplex.googleapis.com`. Warte danach eine Minute und lass es nur das Anlegen des Scans wiederholen. Das Dataset `checks` gibt es dann schon. |
+| 8 | Dataplex meldet `Unrecognized name _PARTITIONDATE`. | In den zwei SQL-Regeln steht der volle Tabellenname und nicht `${data()}`. Meist ist dort die Projekt-ID falsch eingesetzt. | Öffne `checks/trips_quality.yaml` und prüfe die zwei Zeilen mit `FROM`. |
 | 8 | Der Tab **Data Quality** ist leer. | Der Scan ist noch nicht fertig, oder die Seite zeigt einen alten Stand. | Die Seite neu laden. Die Ergebnisse stehen in jedem Fall in `checks.trips_quality`. |
-| alle | Claude Code sagt, ein Befehl sei gesperrt, und nennt den Auto-Modus. | Der Auto-Modus lässt diesen Befehl nicht zu. Ein Fehler liegt nicht vor. | Den Befehl lesen, mit der Liste vergleichen und mit der `!`-Zeile ausführen, die Claude Code anbietet. Oder `/permissions`, Reiter "Recently denied", `r` gibt den Befehl von Hand frei. Sperrt der Auto-Modus dreimal hintereinander, pausiert er, und Claude Code fragt wieder vor jedem Befehl. |
+| alle | Claude Code sagt, ein Befehl sei gesperrt, und nennt den Auto-Modus. | Der Auto-Modus lässt diesen Befehl nicht zu. Ein Fehler liegt nicht vor. | Den Befehl lesen, mit der Liste vergleichen und mit der `!`-Zeile ausführen, die Claude Code anbietet. Oder du gibst in Claude Code `/permissions` ein: Im Reiter "Recently denied" gibt `r` den Befehl von Hand frei. Sperrt der Auto-Modus dreimal hintereinander, pausiert er, und Claude Code fragt wieder vor jedem Befehl. |
 | alle | Claude Code will etwas ausführen, das nicht in der Liste steht. | | Mit Esc unterbrechen oder nicht freigeben. Frag im Chat, warum. |
