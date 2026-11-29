@@ -38,7 +38,8 @@ Vermerk "bei Bedarf" fallen weg, wenn sie nichts zu sagen haben.
 | **Ausgangslage** | Absatz, bei Bedarf | was im Betrieb passiert ist, wenn der Schritt etwas nachstellt |
 | Warnung | Kasten `[!WARNING]`, bei Bedarf | nur wenn der Schritt absichtlich etwas kaputt macht oder löscht |
 | **Prompt** | Codeblock `text` | was in Claude Code eingefügt wird. Mehrere Prompts heissen "Prompt 1: Thema". |
-| **Befehle** | Codeblock `bash` | die Liste zum Vergleichen, mit Platzhaltern wie `daeng-KÜRZEL-XXXX` |
+| **Befehle** | Codeblock `bash` | was Claude Code auf den Prompt hin ausführt, als Liste zum Vergleichen, mit Platzhaltern wie `daeng-KÜRZEL-XXXX`. Die Person tippt diese Befehle nicht. |
+| **Selbst tippen** | ein Satz, dann Codeblock `bash`, bei Bedarf | was die Person selbst eintippt, weil Claude Code es nicht ausführen darf oder soll. Der Satz nennt das Terminal und den Grund. |
 | **Während du wartest** | ein Absatz, bei Bedarf | direkt nach dem Befehl, der die Wartezeit auslöst. Was man in dieser Zeit in der Console ansieht. |
 | **Im Output von Claude Code** | Liste | **Muss vorkommen**, **Darf abweichen**, **Stopp, wenn** |
 | **Selbst prüfen** | Kasten `[!IMPORTANT]` mit Checkliste | immer der letzte Block vor der Einordnung |
@@ -82,6 +83,31 @@ Vorlage:
 
 ...
 ````
+
+### Befehle und Selbst tippen
+
+Einen Befehl führt entweder Claude Code aus oder die Person. Der Titel über dem Codeblock
+sagt, welcher Fall vorliegt. Ohne diese Trennung tippt jemand ab, was Claude Code schon
+ausführt, oder wartet auf Claude Code, wo er selbst tippen muss.
+
+| | **Befehle** | **Selbst tippen** |
+|---|---|---|
+| Wer führt aus | Claude Code, nach dem Prompt und der Freigabe | die Person, in einem eigenen Terminal |
+| Wozu der Block dasteht | zum Vergleichen mit dem, was Claude Code vorschlägt | zum Abtippen oder Kopieren |
+| Wann | der Normalfall | Löschen, Befehle, die lange laufen, und Eingriffe, die Claude Code laut `CLAUDE.md` nicht macht |
+| Was darauf folgt | **Im Output von Claude Code** | was das Terminal zeigt, als Satz oder als Tabelle |
+
+- Jeder Codeblock `bash` in einem Schritt und in einer Übung steht unter einem der zwei Titel.
+  Einen dritten Titel für Befehle gibt es nicht.
+- **Selbst tippen** steht dort, wo der Befehl im Ablauf an der Reihe ist, auch vor dem Prompt.
+  Der erste Satz nennt das Terminal und den Grund, warum Claude Code den Befehl nicht ausführt.
+- Kein Prompt verlangt einen Befehl, der unter **Selbst tippen** steht.
+- Sperrt der Auto-Modus einen Befehl aus **Befehle**, bleibt er unter **Befehle**. Der Fall
+  steht unter **Darf abweichen**, mit dem Hinweis auf die `!`-Zeile, die Claude Code anbietet.
+- Eine Lektion mit **Selbst tippen** nennt in "Bevor es losgeht" alle Stellen in einer Tabelle:
+  Schritt, Befehl, Grund. Lektion 5 ist die Vorlage.
+- In "Bevor es losgeht" läuft Claude Code noch nicht. Die Befehle dort tippt die Person. Die
+  Blöcke haben keinen Titel, ein Satz am Anfang des Abschnitts sagt es.
 
 ### Im Output von Claude Code
 
@@ -210,7 +236,7 @@ Code, im Produkt oder in der Console stehen. Deutsche Wörter bleiben, wo sie ü
 | View, Dataset, Job, Workflow, Execution, Scan, Build, Image | Tabelle, Spalte, Zeile, Abfrage, Partition |
 | Deploy, deployen, Commit, Patch, Docstring, Override | Rolle, Regel, Schwelle, Berechtigung |
 | Console, Service-Account, Audit-Log, Load-Job | Vorfall, Diagnose, Ursache, Vorschlag, Massnahme |
-| Plan, State, Provider, Tag, DAG, Task | Beschreibung, Ressource, Umgebung, Ablage, Abweichung, Lauf |
+| Plan, State, Provider, Image-Tag, DAG, Task | Beschreibung, Ressource, Umgebung, Ablage, Abweichung, Lauf |
 | | Fakt, Schlussfolgerung, Konfidenz, Kaltstart, Selbsttest, Qualitätsschranke |
 
 - **Eine Sache hat einen Namen.** Er ist im Text, in der Grafik, im Code und in der Tabelle
@@ -250,7 +276,9 @@ Code, im Produkt oder in der Console stehen. Deutsche Wörter bleiben, wo sie ü
   `grep -nE 'Dinge|Erstens|Das ist der |Das ist die |, und (was|wo|warum) ' docs/LEKTION-N.md`
 - [ ] Jeder Begriff aus Abschnitt 6 ist einheitlich, und kein Wort steht für zwei Sachen.
   Bezeichner im Text stimmen mit dem Code überein.
-- [ ] Jeder Befehl in **Befehle** wurde in einem Testlauf ausgeführt. Was nach dem letzten
-  Testlauf geändert wurde, ist im Commit genannt.
+- [ ] Jeder Codeblock `bash` in einem Schritt und in einer Übung steht unter **Befehle** oder
+  unter **Selbst tippen**. Unter **Befehle** steht nichts, was die Person tippen muss.
+- [ ] Jeder Befehl in **Befehle** und in **Selbst tippen** wurde in einem Testlauf ausgeführt.
+  Was nach dem letzten Testlauf geändert wurde, ist im Commit genannt.
 - [ ] Alle Mermaid-Diagramme werden auf GitHub dargestellt.
 - [ ] Die Schrittnummern in der Karte, im Ablauf und in "Wenn etwas schiefgeht" stimmen.
