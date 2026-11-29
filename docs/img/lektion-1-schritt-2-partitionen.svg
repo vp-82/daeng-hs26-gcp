@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1044 350" width="1044" height="350" role="img" aria-labelledby="t d">
+<title id="t">Eine Partition pro Version: raw.trips nach drei Läufen</title>
+<desc id="d">Lauf 1 in Schritt 5 lädt die Version 20261017 in die Partition 20261017, 2 601 990 Zeilen. Lauf 2 in Schritt 7b lädt dieselbe Version nochmals. WRITE_TRUNCATE ersetzt die Partition, es bleiben 2 601 990 Zeilen. Angehängt wären es 5 203 980. Lauf 3 in Lektion 2, Schritt 1, lädt die Vorversion 20261014. Ihre Partition mit 2 596 233 Zeilen liegt daneben. Im Bucket wird der Ordner version=20261017 überschrieben, der Ordner version=20261014 kommt dazu.</desc>
+<rect width="1044" height="350" fill="#ffffff"/>
+<rect x="16" y="16" width="1012" height="318" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+<path d="M16 46 V22 a6 6 0 0 1 6 -6 H1022 a6 6 0 0 1 6 6 V46 Z" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="30" y="36" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">Eine Partition pro Version: raw.trips nach drei Läufen</text>
+<rect x="30" y="66" width="280" height="214" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="44" y="88" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="start" font-weight="700">nach Lauf 1</text>
+<path d="M30 98 H310" stroke="#d0d7de"/>
+<text x="296" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="end" font-weight="400">Schritt 5</text>
+<text x="44" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">raw.trips</text>
+<text x="296" y="122" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8c959f" text-anchor="end" font-weight="400">eine Partition pro Version</text>
+<rect x="382" y="66" width="280" height="214" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="396" y="88" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="start" font-weight="700">nach Lauf 2</text>
+<path d="M382 98 H662" stroke="#d0d7de"/>
+<text x="648" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="end" font-weight="400">Schritt 7b</text>
+<text x="396" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">raw.trips</text>
+<text x="648" y="122" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8c959f" text-anchor="end" font-weight="400">eine Partition pro Version</text>
+<rect x="734" y="66" width="280" height="214" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="748" y="88" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="start" font-weight="700">nach Lauf 3</text>
+<path d="M734 98 H1014" stroke="#d0d7de"/>
+<text x="1000" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="end" font-weight="400">Lektion 2, Schritt 1</text>
+<text x="748" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">raw.trips</text>
+<text x="1000" y="122" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8c959f" text-anchor="end" font-weight="400">eine Partition pro Version</text>
+<rect x="44" y="136" width="252" height="38" rx="5" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="56" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#0969da" text-anchor="start" font-weight="700">20261017</text>
+<text x="284" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#1f2328" text-anchor="end" font-weight="400">2 601 990 Zeilen</text>
+<text x="44" y="246" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">Lauf 1 lädt die Version 20261017.</text>
+<text x="44" y="264" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">Der Load-Job schreibt in trips$20261017.</text>
+<rect x="396" y="136" width="252" height="38" rx="5" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="408" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#0969da" text-anchor="start" font-weight="700">20261017</text>
+<text x="636" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#1f2328" text-anchor="end" font-weight="400">2 601 990 Zeilen</text>
+<rect x="396" y="184" width="252" height="38" rx="5" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="408" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#8c959f" text-anchor="start" font-weight="700">angehängt:</text>
+<text x="636" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#8c959f" text-anchor="end" font-weight="400">5 203 980 Zeilen</text>
+<text x="396" y="246" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">Lauf 2 lädt dieselbe Version.</text>
+<text x="396" y="264" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">WRITE_TRUNCATE ersetzt die Partition.</text>
+<rect x="748" y="136" width="252" height="38" rx="5" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="760" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#0969da" text-anchor="start" font-weight="700">20261017</text>
+<text x="988" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#1f2328" text-anchor="end" font-weight="400">2 601 990 Zeilen</text>
+<rect x="748" y="184" width="252" height="38" rx="5" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="760" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#1a7f37" text-anchor="start" font-weight="700">20261014</text>
+<text x="988" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#1f2328" text-anchor="end" font-weight="400">2 596 233 Zeilen</text>
+<text x="748" y="246" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">Lauf 3 lädt die Vorversion 20261014.</text>
+<text x="748" y="264" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">Ihre Partition liegt daneben.</text>
+<path d="M318 155 L366.0 155.0" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M374 155 L363.9 159.3 L363.9 150.7 z" fill="#8c959f"/>
+<text x="346" y="144" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="700">Lauf 2</text>
+<path d="M670 155 L718.0 155.0" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M726 155 L715.9 159.3 L715.9 150.7 z" fill="#8c959f"/>
+<text x="698" y="144" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="700">Lauf 3</text>
+<path d="M30 304 H1014" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="30" y="328" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" fill="#1f2328"><tspan font-weight="700">Im Bucket dasselbe:</tspan><tspan dx="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" fill="#0969da">raw/gtfs/version=20261017/</tspan><tspan dx="6"> wird überschrieben,</tspan><tspan dx="8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" fill="#1a7f37">raw/gtfs/version=20261014/</tspan><tspan dx="6"> kommt dazu.</tspan></text>
+</svg>
