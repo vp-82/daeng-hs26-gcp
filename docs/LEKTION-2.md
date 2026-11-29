@@ -626,11 +626,11 @@ Fahrtag.
 
 **Einordnung**
 
-Das Makro in `macros/latest_version.sql` wählt die neueste Version und nicht die zuletzt
-geladene. Die Tests von dbt prüfen die Form: eindeutige Schlüssel, keine leeren Spalten, 14 Tage
-im Fenster. Ob `n_trips` stimmt, prüfen sie nicht. Übung 2 rechnet darum eine Zeile des Marts
-von Hand nach. Weicht sie ab, liegt der Fehler fast immer in `int_service_dates`, in der
-Reihenfolge von Kalender und Ausnahmen.
+`macros/latest_version.sql` ist ein Makro: ein Stück SQL, das alle dbt-Modelle in `staging`
+benutzen. Es wählt die neueste Version und nicht die zuletzt geladene. Die Tests von dbt prüfen
+die Form: eindeutige Schlüssel, keine leeren Spalten, 14 Tage im Fenster. Ob `n_trips` stimmt,
+prüfen sie nicht. Übung 2 rechnet darum eine Zeile des Marts von Hand nach. Weicht sie ab, liegt
+der Fehler fast immer in `int_service_dates`, in der Reihenfolge von Kalender und Ausnahmen.
 
 <details>
 <summary>Warum braucht die zweite Abfrage eine Unterabfrage?</summary>
