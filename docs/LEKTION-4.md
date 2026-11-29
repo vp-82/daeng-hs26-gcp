@@ -460,11 +460,13 @@ bq query --use_legacy_sql=false \
    FROM ops.vorfaelle WHERE execution_id = 'EXECUTION-ID'"
 ```
 
-Lies die Zeile selbst, nicht nur die Zusammenfassung von Claude Code:
-[BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `vorfaelle` → **Abfragen** →
-Ausführen. Eine Sicht hat keine Vorschau, du führst sie aus, das kostet bei dieser Grösse
-nichts. Über den Ergebnissen gibt es den Schalter **JSON**: dort stehen die Fakten
-untereinander, je eine Zeile mit dem Werkzeug in Klammern.
+> [!IMPORTANT]
+> **Selbst lesen, nicht nur die Zusammenfassung von Claude Code.**
+> [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `vorfaelle` → **Abfragen**.
+> Eine Sicht hat keine Vorschau, du führst sie aus, das kostet bei dieser Grösse nichts. Die
+> Console schreibt `SELECT  FROM ... LIMIT 1000` und lässt die Spalten leer: Setze ein `*`
+> zwischen `SELECT` und `FROM`, dann **Ausführen**. Über den Ergebnissen gibt es den Schalter
+> **JSON**, dort stehen die Fakten untereinander, je eine Zeile mit dem Werkzeug in Klammern.
 
 Was der Agent finden sollte: Kategorie `Regel zu streng`, Konfidenz `hoch`. In den Fakten:
 Die Execution scheiterte in `check_gate`, Regel `min-one-million-rows-per-version`
@@ -629,8 +631,12 @@ Prompt achtmal, plus jedes Mal die bisherigen Werkzeugantworten. Darum wachsen d
 nicht mit der Anzahl Werkzeuge, sondern mit dem Quadrat der Werkzeugantworten, und darum
 sind die Antworten knapp.
 
-Console: [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `werkzeugaufrufe`
-→ **Abfragen** → Ausführen: eine Zeile pro Aufruf, mit `antwort_anfang`.
+> [!IMPORTANT]
+> **Selbst lesen.** [BigQuery](https://console.cloud.google.com/bigquery) → `ops` →
+> `werkzeugaufrufe` → **Abfragen**, `*` zwischen `SELECT` und `FROM`, **Ausführen**: eine
+> Zeile pro Aufruf, in der Reihenfolge des Agenten. Die Spalte `antwort_anfang` zeigt, was er
+> jeweils zu sehen bekam. Lies die Zeile zu `get_admin_activity`: Das ist der Audit-Eintrag,
+> aus dem der Fakt mit deinem Konto stammt.
 
 Checkpoint: eine Zeile in `ops.vorfaelle`, `status` `offen`, `werkzeugaufrufe` zwischen
 sechs und zehn, der erste Aufruf `get_workflow_execution`.
@@ -917,9 +923,14 @@ dir. Die Zeile bleibt `offen`, bis ein Mensch sagt, dass es behoben ist, und die
 hält fest, wer das gesagt hat. `ops.incidents` ist das Ticket, Monitoring ist der
 Rauchmelder, der Agent ist der, der nachschaut, bevor du da bist.
 
-Console: [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `vorfaelle` →
-**Abfragen** → Ausführen: drei Zeilen, drei Kategorien, alle `geschlossen`.
-[Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline`: die letzte
+> [!IMPORTANT]
+> **Selbst lesen.** [BigQuery](https://console.cloud.google.com/bigquery) → `ops` →
+> `vorfaelle` → **Abfragen**, `*` zwischen `SELECT` und `FROM`, **Ausführen**: drei Zeilen,
+> drei Kategorien, alle `geschlossen`, mit deinem Konto in `geschlossen_von`. Ersetze das `*`
+> durch `status, kategorie, ursache` und häng `WHERE status = 'offen'` an: die Liste ist leer.
+> Das ist die Abfrage, die jemand am Morgen ausführt.
+
+Console: [Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline`: die letzte
 Execution grün, der `except`-Zweig wurde nicht betreten.
 
 Checkpoint: Execution `SUCCEEDED`, drei Zeilen `geschlossen` mit deinem Konto in
