@@ -1,6 +1,6 @@
 """Erzeugt die fünf SVGs für Lektion 3. Aufruf im Ordner docs/img: python3 make_lektion3.py
 
-Regel für Grafiken (docs/STIL.md): Beschriftungen, keine Sätze. Was erklärt werden muss,
+Regel für Grafiken (.github/STIL.md): Beschriftungen, keine Sätze. Was erklärt werden muss,
 steht im Text oder in einer Tabelle neben der Grafik. Alle Zahlen gelten für den Oktober 2026
 und stehen auch in docs/LEKTION-3.md. Wer hier eine Zahl ändert, ändert sie dort."""
 
