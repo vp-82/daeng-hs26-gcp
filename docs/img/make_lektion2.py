@@ -2,7 +2,7 @@
 
 Regel für Grafiken (.github/STIL.md): Beschriftungen, keine Sätze. Was erklärt werden muss,
 steht im Text oder in einer Tabelle neben der Grafik. Alle Werte gelten für die Version 20261017
-und den Dienst TA+rJ der Linie 1. Sie stammen aus einer Abfrage auf die Partition 20261017 von
+und den Dienst mit der service_id TA+rJ, einen Dienst der Linie 1. Sie stammen aus einer Abfrage auf die Partition 20261017 von
 raw, gerechnet wie referenz/transform, und stehen auch in docs/LEKTION-2.md. Wer hier eine Zahl
 ändert, ändert sie dort."""
 
@@ -28,7 +28,7 @@ def fahrtage():
     b = []
     y1, y2, y3 = 128, 226, 324
     sundays = (1, 8)          # So 18.10. und So 25.10.
-    b.append(text(X0, 74, "Dienst TA+rJ im Fenster: 14 Tage ab der Version 20261017", 12.5, weight=700))
+    b.append(text(X0, 74, "Dienst mit der service_id TA+rJ · Fenster: 14 Tage ab der Version 20261017", 12.5, weight=700))
     for i, day in enumerate(DAYS):
         cx = X0 + i * CW + CW / 2
         b.append(text(cx, 98, day, 12, "middle", 700, fill=INK if i in sundays else GREY))
@@ -67,8 +67,8 @@ def fahrtage():
                   weight=700))
     b.append(text(30, y3 + 136, "TA+rJ hat im ganzen Jahr", 11.5, fill=GREY))
     b.append(text(30, y3 + 152, "51 Ausnahmen, eine im Fenster.", 11.5, fill=GREY))
-    return frame(530, "Vom Kalender zu den Fahrtagen: der Dienst TA+rJ der Linie 1",
-                 "Der Dienst TA+rJ fährt laut Kalender jeden Sonntag vom 14. Dezember 2025 bis zum "
+    return frame(530, "Vom Kalender zu den Fahrtagen: ein Dienst der Linie 1",
+                 "Der Dienst mit der service_id TA+rJ fährt laut Kalender jeden Sonntag bis zum "
                  "12. Dezember 2026. Im Fenster vom 17. bis 30. Oktober 2026 liegen zwei Sonntage, der "
                  "18. und der 25. Oktober. Eine Ausnahme vom Typ 2 nimmt den 18. Oktober heraus. Es "
                  "bleibt ein Fahrtag, der 25. Oktober. 233 Fahrten der Linie 1 gehören zu diesem "

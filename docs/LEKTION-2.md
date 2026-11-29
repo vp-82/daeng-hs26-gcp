@@ -21,8 +21,8 @@ Scheitert etwas, soll jemand eine E-Mail bekommen. Dafür kommen drei Teile dazu
 
 - eine Transformation mit dbt. Du liest sie nicht fertig aus dem Repo, du lässt sie aus einer
   Spezifikation erzeugen.
-- ein Workflow, der Ingest, Scan und Transformation verbindet, mit einer Qualitätsschranke vor
-  der Transformation
+- ein Workflow, der Ingest, Scan und Transformation verbindet. Transformiert wird nur, wenn der
+  Scan besteht. Diese Bedingung heisst Qualitätsschranke.
 - ein Alarm
 
 Wenn du dbt noch nicht kennst, lies zuerst den [Exkurs zu dbt](EXKURS-DBT.md). Er erklärt an
@@ -41,11 +41,23 @@ Tabelle mit einer Zeile pro Linie und Tag:
 |---|---|---|---|
 | 2026-10-19 | Monday | 1 | 328 |
 
-Im Fahrplan steht diese Zahl nirgends. Der Fahrplan nennt keine einzelnen Tage. Er nennt für
-jeden Dienst einen Kalender und dessen Ausnahmen. Ein Dienst (`service_id`) ist ein Kalender,
-den sich viele Fahrten teilen. So bleibt der Fahrplan klein.
+Diese Tabelle heisst `trips_per_route_day`. Eine Tabelle, die eine Frage direkt beantwortet,
+heisst Mart.
 
-| Tabelle | Was sie sagt | Am Beispiel des Dienstes `TA+rJ` |
+Die Antwort gilt für 14 Tage: für das Datum der Version und die 13 Tage danach. Diese 14 Tage
+heissen in dieser Lektion das Fenster. Der Fahrplan reicht bis in den Dezember, die Frage meint
+aber die nächsten zwei Wochen. Die Beispiele dieser Lektion rechnen mit der Version `20261017`.
+Ihr Fenster geht vom 17. bis zum 30. Oktober 2026.
+
+Im Fahrplan steht diese Zahl nirgends. Der Fahrplan nennt keine einzelnen Tage. Er nennt für
+jeden Dienst einen Kalender und dessen Ausnahmen. Ein Dienst ist ein Kalender, den sich viele
+Fahrten teilen. So bleibt der Fahrplan klein.
+
+Jeder Dienst hat eine ID, die `service_id`. Das Beispiel hier ist der Dienst mit der
+`service_id` `TA+rJ`. Die ID vergibt der Publisher. Ablesen lässt sich aus ihr nichts, sie ist
+ein Schlüssel wie eine Kundennummer.
+
+| Tabelle | Was sie sagt | Beim Dienst mit der `service_id` `TA+rJ` |
 |---|---|---|
 | `calendar` | an welchen Wochentagen ein Dienst fährt, von wann bis wann | jeden Sonntag, vom 14.12.2025 bis zum 12.12.2026 |
 | `calendar_dates` | die Ausnahmen: An einem Tag kommt der Dienst dazu (`exception_type` 1) oder fällt weg (`exception_type` 2). | Am 18.10.2026 fällt er weg. |
@@ -59,8 +71,7 @@ Fahrten zu viel.
 
 Ausnahmen sind im Fahrplan häufig. Die 461 Dienste der vbl haben in dieser Version zusammen 45
 602 Ausnahmen. Die Transformation löst darum für jeden Dienst Kalender und Ausnahmen in Tage auf
-und zählt dann die Fahrten pro Linie und Tag. Sie tut das für ein Fenster von 14 Tagen ab dem
-Datum der Version.
+und zählt dann die Fahrten pro Linie und Tag. Sie tut das für die 14 Tage des Fensters.
 
 ## Die Karte
 
@@ -233,8 +244,8 @@ zurückliegt. Eine ältere Partition verfällt sofort wieder, siehe Lektion 1, S
 > [!NOTE]
 > **In diesem Schritt**
 > - **Ziel:** In `transform/` liegt ein dbt-Projekt, das aus den Rohdaten die Antwort baut.
-> - **Du machst:** Claude Code das Projekt aus `transform/SPEC.md` erzeugen lassen und drei
->   dbt-Modelle lesen, bevor du dein OK gibst.
+> - **Du machst:** Claude Code das Projekt aus `transform/SPEC.md` erzeugen lassen und drei der
+>   erzeugten SQL-Dateien lesen, bevor du dein OK gibst.
 > - **Wartezeit:** Das Erzeugen dauert einige Minuten.
 
 In `raw` liegen acht Tabellen, alle Spalten als Text, so wie der Publisher sie liefert. Die
@@ -252,6 +263,20 @@ Die Transformation hat drei Teile, je ein Dataset:
 
 Jeder Teil lässt sich einzeln ansehen und einzeln testen. Ist die Antwort falsch, findest du den
 Teil, in dem der Fehler liegt. Eine zweite Frage braucht nur einen zweiten Mart.
+
+**Was dbt dabei tut**
+
+dbt ist das Programm, das diese Tabellen in der richtigen Reihenfolge in BigQuery baut. Jede
+Tabelle ist eine SQL-Datei, ein dbt-Modell. Ein dbt-Modell verweist mit `ref()` auf das
+dbt-Modell, von dem es liest, und aus diesen Verweisen kennt dbt die Reihenfolge. Danach laufen
+Tests: Ist der Schlüssel eindeutig, ist die Spalte nie leer, kommen alle 14 Tage des Fensters
+vor. Scheitert ein Test, bricht dbt ab.
+
+Im [Exkurs zu dbt](EXKURS-DBT.md) siehst du beides an einem Beispiel: einen Lauf, in dem alle
+Tests bestehen, und einen, in dem ein Test scheitert.
+
+Die Grafik zeigt die Tabellen in `raw` und die dbt-Modelle der Musterlösung, mit den
+Zeilenzahlen der Version `20261017`.
 
 ```mermaid
 flowchart LR
@@ -302,17 +327,6 @@ Die gestrichelten Pfeile sind der Filter. `stg_agency` hält nur die vbl, und je
 dbt-Modell in `staging` behält nur, was dazu gehört. So werden aus 5 187 Linien 34. Der Mart
 liest ausserdem `stg_routes` und `stg_agency`, für den Namen der Linie und des Betriebs. Diese
 zwei Pfeile fehlen in der Grafik.
-
-**Was dbt dabei tut**
-
-dbt ist das Programm, das diese Tabellen in der richtigen Reihenfolge in BigQuery baut. Jede
-Tabelle ist eine SQL-Datei, ein dbt-Modell. Ein dbt-Modell verweist mit `ref()` auf das
-dbt-Modell, von dem es liest, und aus diesen Verweisen kennt dbt die Reihenfolge. Danach laufen
-Tests: Ist der Schlüssel eindeutig, ist die Spalte nie leer, kommen alle 14 Tage des Fensters
-vor. Scheitert ein Test, bricht dbt ab.
-
-Im [Exkurs zu dbt](EXKURS-DBT.md) siehst du beides an einem Beispiel: einen Lauf, in dem alle
-Tests bestehen, und einen, in dem ein Test scheitert.
 
 Zwei Entscheidungen in der Spezifikation gehören zum Data Engineering:
 

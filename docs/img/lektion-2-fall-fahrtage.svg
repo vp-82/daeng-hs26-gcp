@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1044 530" width="1044" height="530" role="img" aria-labelledby="t d">
-<title id="t">Vom Kalender zu den Fahrtagen: der Dienst TA+rJ der Linie 1</title>
-<desc id="d">Der Dienst TA+rJ fährt laut Kalender jeden Sonntag vom 14. Dezember 2025 bis zum 12. Dezember 2026. Im Fenster vom 17. bis 30. Oktober 2026 liegen zwei Sonntage, der 18. und der 25. Oktober. Eine Ausnahme vom Typ 2 nimmt den 18. Oktober heraus. Es bleibt ein Fahrtag, der 25. Oktober. 233 Fahrten der Linie 1 gehören zu diesem Dienst. Der Mart zeigt für die Linie 1 am 18. Oktober 266 Fahrten und am 25. Oktober 382, davon 233 mit TA+rJ.</desc>
+<title id="t">Vom Kalender zu den Fahrtagen: ein Dienst der Linie 1</title>
+<desc id="d">Der Dienst mit der service_id TA+rJ fährt laut Kalender jeden Sonntag bis zum 12. Dezember 2026. Im Fenster vom 17. bis 30. Oktober 2026 liegen zwei Sonntage, der 18. und der 25. Oktober. Eine Ausnahme vom Typ 2 nimmt den 18. Oktober heraus. Es bleibt ein Fahrtag, der 25. Oktober. 233 Fahrten der Linie 1 gehören zu diesem Dienst. Der Mart zeigt für die Linie 1 am 18. Oktober 266 Fahrten und am 25. Oktober 382, davon 233 mit TA+rJ.</desc>
 <rect width="1044" height="530" fill="#ffffff"/>
 <rect x="16" y="16" width="1012" height="498" rx="6" fill="#ffffff" stroke="#d0d7de"/>
 <path d="M16 46 V22 a6 6 0 0 1 6 -6 H1022 a6 6 0 0 1 6 6 V46 Z" fill="#f6f8fa" stroke="#d0d7de"/>
-<text x="30" y="36" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">Vom Kalender zu den Fahrtagen: der Dienst TA+rJ der Linie 1</text>
-<text x="322" y="74" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">Dienst TA+rJ im Fenster: 14 Tage ab der Version 20261017</text>
+<text x="30" y="36" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">Vom Kalender zu den Fahrtagen: ein Dienst der Linie 1</text>
+<text x="322" y="74" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">Dienst mit der service_id TA+rJ · Fenster: 14 Tage ab der Version 20261017</text>
 <text x="346.0" y="98" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#8c959f" text-anchor="middle" font-weight="700">Sa</text>
 <text x="346.0" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" fill="#8c959f" text-anchor="middle" font-weight="400">17.10.</text>
 <text x="394.0" y="98" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="700">So</text>
