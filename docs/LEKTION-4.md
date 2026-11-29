@@ -1,38 +1,64 @@
 # Lektion 4: Der Agent im Betrieb
 
+> [!NOTE]
+> **Am Ende dieser Lektion**
+> - läuft in deinem Projekt ein Agent als Cloud-Run-Job `triage`. Er untersucht eine
+>   gescheiterte Execution und darf nur lesen.
+> - hast du drei Vorfälle ausgelöst, vom Agenten diagnostizieren lassen und selbst behoben.
+> - startet der Workflow den Agenten von selbst, sobald er scheitert.
+> - kannst du sagen, was bei einem Agenten das Modell entscheidet und was Code und IAM
+>   festlegen.
+
 ## Worum es geht
 
-Nach Lektion 3 laufen zwei Workflows, einer zweimal pro Woche, einer jeden Tag. Scheitert
-einer, kommt eine E-Mail. Sie sagt: `gtfs-pipeline fehlgeschlagen`, und sonst nichts. Wer
-sie um sechs Uhr morgens bekommt, öffnet die Console, sucht die Execution, liest den
-Fehlertext, klickt in den Job, in die Logs, in den Scan, in IAM, vergleicht mit dem letzten
-Lauf, der funktioniert hat, und weiss nach zwanzig Minuten, was los ist. Die zwanzig Minuten
-sind immer dieselben Handgriffe, nur die Reihenfolge hängt davon ab, was man als Erstes
-findet.
+Nach Lektion 3 laufen zwei Workflows: `gtfs-pipeline` zweimal pro Woche, `alerts-pipeline`
+jeden Tag. Scheitert einer, kommt eine E-Mail mit dem Text `gtfs-pipeline fehlgeschlagen`.
+Mehr steht nicht darin. Wer sie bekommt, öffnet die Console und sucht: die Execution, den
+Fehlertext, die Logs des Jobs, den Scan, IAM, den letzten Lauf, der funktioniert hat. Nach
+rund zwanzig Minuten ist klar, was los ist. Die Handgriffe sind jedes Mal dieselben.
 
-Heute macht das ein Agent. Ein Agent ist ein Sprachmodell, das nicht einmal antwortet,
-sondern selbst entscheidet, was es als Nächstes nachschaut, ein Werkzeug aufruft, das
-Ergebnis liest, und wieder entscheidet, bis es genug weiss. In Lektion 3 war das Modell eine
-Funktion: ein Text rein, Spalten raus, einmal. Heute hat es Werkzeuge: die Execution lesen,
-die Logs eines Jobs, das Audit-Log, die Regeln des Scans, die Load-Jobs einer Tabelle. Zehn
-eigene Werkzeuge und das BigQuery-Werkzeug von ADK, und alle lesen nur.
+Heute übernimmt ein Agent diese Suche. Ein Agent ist ein Sprachmodell mit Tools. Das Modell
+entscheidet selbst, was es als Nächstes nachschaut, ruft dafür ein Tool auf, liest das
+Ergebnis und entscheidet erneut, bis es genug weiss. In Lektion 3 war das Modell eine
+Funktion: Ein Text ging hinein, Spalten kamen heraus, mit einem einzigen Aufruf. Heute hat es
+zehn eigene Tools und das BigQuery-Tool aus Googles Agent Development Kit (ADK). Damit liest
+es die Execution, die Logs eines Jobs, das Audit-Log, die Regeln des Scans und die Load-Jobs
+einer Tabelle.
 
-Das ist die Entscheidung dieser Lektion, und sie ist dieselbe wie in Lektion 3, eine Stufe
-höher: Das Modell liest, der Mensch entscheidet. Der Agent darf alles lesen und darf eine
-Zeile in eine Tabelle schreiben, mit seiner Diagnose und einem Vorschlag. Er darf keine
-Rolle vergeben, keinen Job deployen, nichts löschen. Nicht weil er es nicht könnte, sondern
-weil wir die Grenze dort ziehen, wo ein Irrtum billig ist. Eine falsche Diagnose kostet eine
-Minute Lesen. Eine falsche Reparatur kostet einen Nachmittag.
+Die wichtigste Entscheidung der Lektion ist dieselbe wie in Lektion 3: Das Modell liest, der
+Mensch entscheidet. Der Agent darf alles lesen und genau eine Zeile schreiben, mit seiner
+Diagnose und einem Vorschlag. Er vergibt keine Rolle, deployt keinen Job und löscht nichts.
+Der Grund ist der Preis eines Irrtums: Eine falsche Diagnose kostet eine Minute Lesen, eine
+falsche Reparatur kostet einen Nachmittag.
 
-Damit es etwas zu diagnostizieren gibt, machst du heute drei Dinge absichtlich kaputt, so
-wie sie im Betrieb kaputtgehen: Jemand verschärft eine Regel. Jemand deployt eine
-Codeänderung, die gut klingt. Jemand räumt in IAM auf. Jedes Mal scheitert die Pipeline,
-jedes Mal kommt die E-Mail aus Lektion 2, und jedes Mal liegt, wenn sie ankommt, schon eine
-Diagnose in der Tabelle. Am Ende reparierst du alles selbst, mit den Vorschlägen des Agenten
-in der Hand, und schliesst die drei Vorfälle. Das Schliessen bleibt bei dir.
+Damit es etwas zu diagnostizieren gibt, löst du drei Vorfälle aus, wie sie im Betrieb
+vorkommen: Jemand verschärft eine Regel, jemand deployt eine Codeänderung, jemand entfernt
+eine Rolle. Jedes Mal scheitert die Pipeline, und der Agent schreibt eine Diagnose in eine
+Tabelle. Du behebst die Vorfälle selbst und schliesst sie.
 
 Nichts aus Lektion 1 bis 3 wird geändert. Der Workflow `gtfs-pipeline` wird einmal neu
-deployt, aus einer neuen Datei, mit denselben Schritten und einem Fehlerzweig dazu.
+deployt, aus einer neuen Datei, mit denselben Schritten und einem zusätzlichen Fehlerzweig.
+
+## Der Ablauf
+
+Die Pipeline braucht einige Minuten, bis ein Vorfall sichtbar wird. In dieser Zeit arbeitest
+du am Agenten weiter. Darum laufen die Vorfälle und der Aufbau des Agenten nebeneinander.
+
+| Schritt | Vorfall 1: Regel | Vorfall 2: Code | Vorfall 3: Rolle | Agent |
+|---|---|---|---|---|
+| 1 | auslösen | | | |
+| 2 | Pipeline läuft | | | das Modell als Funktion testen |
+| 3 | Pipeline läuft | | | Code lesen |
+| 4 | Pipeline scheitert | | | deployen, Selbsttest |
+| 5 | Diagnose | | | von Hand gestartet |
+| 6a | reparieren | | | |
+| 6b | | auslösen | | |
+| 7 | | Pipeline läuft | | Tool Calls und Kosten lesen |
+| 8 | | Diagnose | | von Hand gestartet |
+| 9a | | | | in den Workflow einbauen |
+| 9b | | | auslösen, Diagnose | startet von selbst |
+| 10 | schliessen | reparieren, schliessen | reparieren, schliessen | |
+| 11 | | | | Rückblick |
 
 ## Die Karte
 
@@ -40,17 +66,17 @@ deployt, aus einer neuen Datei, mit denselben Schritten und einem Fehlerzweig da
 flowchart LR
   subgraph R["Repo: lesen, deployen"]
     A1["agent/main.py, agent/tools.py<br/>lesen · Schritt 3"]
-    A2["incidents/<br/>drei Vorfälle · Schritt 1, 6, 9"]
-    A3["pipeline/workflow-gtfs-triage.yaml<br/>Schritt 9"]
+    A2["incidents/<br/>drei Vorfälle · Schritt 1, 6b, 9b"]
+    A3["pipeline/workflow-gtfs-triage.yaml<br/>Schritt 9a"]
   end
   subgraph G["Dein Projekt"]
-    W["Workflow gtfs-pipeline<br/>neu deployt, mit Fehlerzweig · Schritt 9"]
+    W["Workflow gtfs-pipeline<br/>neu deployt, mit Fehlerzweig · Schritt 9a"]
     P["ingest-gtfs · trips-quality<br/>transform-gtfs · aus Lektion 1 und 2"]
     T["Cloud-Run-Job triage<br/>triage-sa · Schritt 4"]
     V["Gemini über Vertex AI<br/>Location eu"]
-    O["ops.incidents, Sichten ops.vorfaelle<br/>und ops.werkzeugaufrufe · Schritt 5, 7, 8"]
+    O["ops.incidents, Views ops.v_incidents<br/>und ops.v_tool_calls · Schritt 5, 7, 8"]
     AL["Alarm aus Lektion 2<br/>E-Mail"]
-    H["Du · Schritt 10"]
+    H["Du · Schritt 6a, 10"]
   end
   A1 --> T
   A3 --> W
@@ -69,11 +95,11 @@ flowchart LR
 
 ## Bevor es losgeht
 
-Voraussetzung ist Lektion 2: `gtfs-pipeline` läuft mit Qualitätsschranke, `workflow-sa` ist
-da, der Alarm schickt E-Mails, und in `raw.trips` liegen mindestens zwei Versionen. Aus
-Lektion 3 brauchst du nur die Verbindung `vertex-ai`, für einen einzigen Aufruf in Schritt
-2. Wer Lektion 3 nicht gemacht hat, legt sie dort in drei Befehlen an. Wer Lektion 1 und 2
-nicht gemacht hat: [SCHNELLSTART.md](SCHNELLSTART.md) stellt diesen Stand in einer Stunde
+Voraussetzung ist der Stand nach Lektion 2: `gtfs-pipeline` läuft mit Qualitätsschranke,
+`workflow-sa` existiert, der Alarm schickt E-Mails, und in `raw.trips` liegen mindestens zwei
+Versionen. Aus Lektion 3 brauchst du nur die Verbindung `vertex-ai`, für einen einzigen
+Aufruf in Schritt 2. Fehlt sie, legst du sie dort mit einem Prompt an. Wer Lektion 1 und 2
+nicht gemacht hat, stellt den Stand mit [SCHNELLSTART.md](SCHNELLSTART.md) in einer Stunde
 her.
 
 Im Terminal, im Ordner `daeng-hs26-gcp`:
@@ -88,40 +114,62 @@ claude
 Das Repo hat neue Dateien (`agent/`, `incidents/`, `pipeline/workflow-gtfs-triage.yaml`) und
 neue Zeilen in `CLAUDE.md` und `.claude/settings.json`. Dein `transform/` und deine Kopie
 von `checks/trips_quality.yaml` mit deiner Projekt-ID bleiben vom `git pull` unberührt.
-Claude Code neu starten, damit es die neuen Regeln liest.
+Starte Claude Code neu, damit es die neuen Regeln liest.
 
-Eine Regel ist neu und wichtig: `incidents/` enthält Befehle, die die Pipeline absichtlich
-kaputt machen. Claude Code führt sie nur aus, wenn du es ausdrücklich verlangst, und sagt
-vorher, was sie tun. Heute verlangst du es dreimal.
+Eine der neuen Regeln betrifft den Ordner `incidents/`. Er enthält Befehle, die die Pipeline
+absichtlich kaputt machen. Claude Code führt sie nur aus, wenn du es ausdrücklich verlangst,
+und sagt vorher, was kaputtgeht. Heute verlangst du es dreimal.
 
-Prüfe, dass dein Projekt aktiv ist, und dass gerade keine Execution von `gtfs-pipeline`
-läuft:
+Prüfe, dass dein Projekt aktiv ist und dass gerade keine Execution von `gtfs-pipeline` läuft:
 
 ```bash
 gcloud config get-value project
 gcloud workflows executions list gtfs-pipeline --location=europe-west6 --limit=1
 ```
 
-Wie bisher: Prompt einfügen, jeden Befehl lesen und mit der Liste vergleichen, freigeben, in
-der Console nachschauen.
+### So ist jeder Schritt aufgebaut
+
+| Block | Was er dir sagt |
+|---|---|
+| **In diesem Schritt** | das Ziel, was du tust, und ob du warten musst |
+| **Ausgangslage** | was im Betrieb passiert ist, falls der Schritt einen Vorfall nachstellt |
+| **Prompt** | was du in Claude Code einfügst |
+| **Befehle** | die Liste zum Vergleichen: Diese Befehle sollte Claude Code ausführen |
+| **Im Output von Claude Code** | was vorkommen muss, was abweichen darf, und wann du stoppst |
+| **Selbst prüfen** | was du mit eigenen Augen siehst, bevor du weitergehst |
+| **Einordnung** | was der Schritt zeigt |
+
+Du arbeitest wie bisher: Prompt einfügen, jeden Befehl lesen und mit der Liste vergleichen,
+freigeben. Claude Code fasst am Ende zusammen, was es getan hat, und eine Zusammenfassung
+kann falsch sein. Darum endet jeder Schritt mit **Selbst prüfen**.
 
 ---
 
-## 1. Der erste Vorfall beginnt jetzt
+## 1. Vorfall 1 auslösen: die Regel
 
-**Warum.** Die Pipeline braucht sieben Minuten, bis sie einen Fehler in den Daten bemerkt:
-drei Minuten Ingest, zwei Minuten Scan, dann schliesst die Schranke. Darum beginnt der erste
-Vorfall, bevor der Agent da ist. Du schaust ihn dir in Schritt 5 an.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der erste Vorfall läuft schon, während du den Agenten aufbaust.
+> - **Du machst:** die Schwelle einer Regel im Scan verschärfen und die Pipeline starten.
+> - **Wartezeit:** Die Pipeline scheitert nach sechs bis sieben Minuten. Du wartest nicht
+>   darauf und machst mit Schritt 2 weiter.
 
-Die Geschichte dazu: Ein Kollege findet, eine Million Zeilen sei als Untergrenze zu lax. In
-der Console zeigt `raw.trips` gut fünf Millionen Zeilen, also setzt er die Schwelle auf drei
-Millionen, "immer noch mit Reserve, aber wir merken es, wenn etwas fehlt". Was er überlesen
-hat: Die Regel zählt pro Version, nicht pro Tabelle, und eine Version hat 2.6 Millionen.
-Dass damit jede Lieferung durchfällt, merkt er nicht, weil der Scan erst beim nächsten Lauf
-der Pipeline läuft. Du spielst den Kollegen, mit einer Kopie der Regeldatei in `/tmp`. Die
-Datei im Repo bleibt, wie sie ist, du brauchst sie in Schritt 6 zum Zurückstellen.
+**Ausgangslage**
 
-Prompt:
+Ein Kollege findet die Untergrenze von einer Million Zeilen zu lax. Die Console zeigt für
+`raw.trips` gut fünf Millionen Zeilen, also setzt er die Schwelle auf drei Millionen. Er
+übersieht, dass die Regel pro Version zählt und nicht pro Tabelle. Eine Version hat 2.6
+Millionen Zeilen, damit fällt ab jetzt jede Lieferung durch. Er merkt es nicht, weil der Scan
+erst beim nächsten Lauf der Pipeline läuft.
+
+Du spielst den Kollegen. Du arbeitest mit einer Kopie der Regeldatei in `/tmp`. Die Datei im
+Repo bleibt unverändert, du brauchst sie in Schritt 6a zum Zurückstellen.
+
+> [!WARNING]
+> **Ab hier geht absichtlich etwas kaputt.** Die Befehle stammen aus `incidents/README.md`,
+> Abschnitt B. Claude Code führt sie nur aus, weil dein Prompt es ausdrücklich verlangt.
+
+**Prompt**
 
 ```text
 Lies incidents/README.md, Abschnitt B, und erkläre mir in zwei Sätzen, was passieren wird.
@@ -132,7 +180,7 @@ ohne auf das Ende zu warten (gcloud workflows execute), und zeige mir die ID der
 Execution.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 sed 's/< 1000000/< 3000000/' checks/trips_quality.yaml > /tmp/trips_quality_3m.yaml
@@ -143,31 +191,43 @@ gcloud dataplex datascans update data-quality trips-quality --location=europe-we
 gcloud workflows execute gtfs-pipeline --location=europe-west6
 ```
 
-Claude Code merkt vielleicht an, dass die Regel damit für alle Versionen scheitern wird,
-nicht nur für eine. Stimmt, und das ist später ein Hinweis für den Agenten.
+**Im Output von Claude Code**
 
-Console: [BigQuery](https://console.cloud.google.com/bigquery) → `raw` → `trips` → Tab
-**Data Quality** → der Scan `trips-quality`: die Regel `min-one-million-rows-per-version`
-zeigt im SQL `< 3000000`. [Workflows](https://console.cloud.google.com/workflows) →
-`gtfs-pipeline`: eine Execution ist aktiv, im Schritt `run_ingest`.
+- **Muss vorkommen:** zwei Sätze dazu, was passieren wird, bevor der erste Befehl läuft, und
+  am Ende die ID der gestarteten Execution.
+- **Darf abweichen:** Claude Code merkt vielleicht an, dass die Regel jetzt für alle
+  Versionen scheitert und nicht nur für eine. Das stimmt. Der Agent stellt in Schritt 5
+  dasselbe fest.
+- **Stopp, wenn:** Claude Code die Datei `checks/trips_quality.yaml` im Repo ändern will.
+  Die neue Schwelle gehört nur in die Kopie in `/tmp`.
 
-Checkpoint: Execution `ACTIVE`, Regel steht auf drei Millionen. Weiter mit Schritt 2, die
-Pipeline arbeitet derweil.
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `raw` → `trips` → Tab
+>   **Data Quality** → Scan `trips-quality`: Die Regel `min-one-million-rows-per-version`
+>   zeigt im SQL `< 3000000`.
+> - [ ] [Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline`: Eine
+>   Execution ist `ACTIVE`, im Schritt `run_ingest`.
+
+Weiter mit Schritt 2. Die Pipeline arbeitet in der Zwischenzeit.
 
 ---
 
-## 2. Die Funktion zuerst
+## 2. Das Modell als Funktion
 
-**Warum.** Bevor du den Agenten anschaust, probierst du das Werkzeug aus Lektion 3 an der
-Aufgabe von heute: Gib dem Modell den Fehlertext der Execution und frag nach Ursache und
-Massnahme. Das ist die Funktion, einmal aufgerufen, ohne Werkzeuge. Du wirst sehen, dass die
-Antwort vernünftig klingt, und warum sie trotzdem nicht reicht.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** sehen, wie weit ein einzelner Modellaufruf ohne Tools bei einer Diagnose kommt.
+> - **Du machst:** dem Modell den Fehlertext geben und nach Kategorie, Ursache und Massnahme
+>   fragen, mit `AI.GENERATE` wie in Lektion 3.
 
-Der Fehlertext ist der aus `check_gate`, so wie er in sieben Minuten in deiner Execution
-stehen wird. Du gibst ihn als Text in die Abfrage, du musst nicht warten.
+Der Fehlertext stammt aus dem Schritt `check_gate` des Workflows. So wird er in einigen
+Minuten in deiner Execution stehen. Du gibst ihn als Text in die Abfrage und musst nicht auf
+die Pipeline warten.
 
-Falls die Verbindung `vertex-ai` aus Lektion 3 in deinem Projekt fehlt, zuerst dieser
-Prompt:
+<details>
+<summary><b>Nur falls die Verbindung <code>vertex-ai</code> fehlt</b> (du hast Lektion 3
+nicht gemacht): zuerst dieser Prompt</summary>
 
 ```text
 Aktiviere die APIs bigqueryconnection und aiplatform. Lege in BigQuery eine Verbindung
@@ -176,7 +236,9 @@ ihm auf dem Projekt die Rolle roles/aiplatform.user, sonst nichts. Das Recht bra
 bis drei Minuten.
 ```
 
-Dann der Prompt für alle:
+</details>
+
+**Prompt**
 
 ```text
 Rufe AI.GENERATE einmal auf, ohne Tabelle, auf diesen Text als Literal: "Qualitätsschranke
@@ -190,7 +252,7 @@ Konfigurationsfehler, Code-Änderung, Regel zu streng, Berechtigung, Daten geän
 cause STRING und proposed_fix STRING. Zeige mir die drei Spalten und status.
 ```
 
-Die Abfrage, die Claude Code daraus baut, im Kern:
+**Abfrage** (zum Vergleichen, im Kern)
 
 ```sql
 SELECT g.category, g.cause, g.proposed_fix, g.status
@@ -211,113 +273,163 @@ FROM UNNEST([AI.GENERATE(
 )]) AS g
 ```
 
-Was du siehst: eine Kategorie, eine Ursache in einem Satz, eine Massnahme. Welche Kategorie,
-hängt vom Lauf ab. Meist `Daten geändert` ("die Lieferung hatte weniger als eine Million
-Zeilen") oder `unklar`, manchmal `Regel zu streng`. Alle drei sind aus dem Text heraus
-vertretbar, und genau das ist der Punkt: Im Text steht, welche Regel gescheitert ist. Ob die
-Lieferung klein war oder die Regel gross, steht nicht im Text, sondern in der Scan-Historie,
-im Audit-Log, in den Zeilenzahlen der Partitionen. Meist nimmt das Modell den Namen der
-Regel wörtlich, "min one million", und schliesst auf eine zu kleine Lieferung. Der Name sagt
-eine Million, die Regel sagt seit Schritt 1 drei. Das Modell kennt nur den Namen. Die
-Funktion hat den Text. Der Agent hat die Werkzeuge, um nachzuschauen.
+**Im Output von Claude Code**
 
-Console: noch nichts.
+- **Muss vorkommen:** eine Zeile mit `category`, `cause` und `proposed_fix`. Die Spalte
+  `status` ist leer.
+- **Darf abweichen:** die Kategorie. Meist ist es `Daten geändert` ("die Lieferung hatte
+  weniger als eine Million Zeilen") oder `unklar`, manchmal `Regel zu streng`.
+- **Stopp, wenn:** Claude Code ein `CREATE MODEL` vorschlägt oder ein anderes Modell als
+  `gemini-3.8-flash` nimmt.
 
-Checkpoint: eine Zeile mit `category`, `cause`, `proposed_fix`, `status` leer. Und ein
-Grund, warum es den Agenten braucht.
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] Im Ergebnis steht eine Zeile mit den drei Spalten, und `status` ist leer.
+> - [ ] Du hast `cause` selbst gelesen und kannst sagen, worauf das Modell die Ursache stützt.
+
+**Einordnung**
+
+Alle drei Kategorien sind aus dem Text heraus vertretbar. Im Text steht, welche Regel
+gescheitert ist. Ob die Lieferung zu klein war oder die Schwelle zu hoch, steht an anderen
+Stellen.
+
+| | Funktion (dieser Schritt) | Agent (ab Schritt 5) |
+|---|---|---|
+| Das Modell bekommt | den Fehlertext | die Execution-ID und Tools |
+| Das Modell kennt | den Namen der gescheiterten Regel | dazu alles, was es nachliest: Scan-Historie, Audit-Log, Zeilen pro Partition |
+| Offen bleibt | ob die Lieferung zu klein oder die Schwelle zu hoch war | nichts davon |
+
+Meist nimmt das Modell den Namen der Regel wörtlich und schliesst auf eine zu kleine
+Lieferung. Der Name sagt "eine Million", die Regel prüft seit Schritt 1 auf drei Millionen.
+Um das zu bemerken, muss das Modell nachsehen können. Dafür braucht es Tools.
 
 ---
 
-## 3. Was ein Agent ist
+## 3. Der Aufbau des Agenten
 
-**Warum.** Den Agenten erzeugst du heute nicht aus einer Spezifikation wie die dbt-Modelle
-in Lektion 2 und 3, er liegt fertig im Repo: zwei Dateien, die du liest. Nicht, um sie zu
-ändern, sondern um die vier Teile zu kennen, aus denen jeder Agent besteht, und um zu sehen,
-wo die Grenze steht, über die er nicht darf.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** die Teile kennen, aus denen ein Agent besteht, und wissen, wo sein Zugriff
+>   endet.
+> - **Du machst:** den Code des Agenten mit Claude Code lesen. Du änderst nichts.
 
-![Die Schleife des Agenten, und wo die Grenze steht](img/lektion-4-schritt-3-schleife.svg)
+Den Agenten erzeugst du nicht aus einer Spezifikation wie die dbt-Modelle in Lektion 2 und 3.
+Er liegt fertig im Repo, in `agent/main.py` und `agent/tools.py`.
 
-Die Schleife schreibt niemand mehr von Hand, Googles Agent Development Kit stellt sie:
-`LlmAgent` bekommt Modell, Anweisung, Werkzeuge und Schema, `InMemoryRunner` lässt ihn
-laufen. Das BigQuery-Werkzeug kommt von ADK mit, mit Schreibsperre (`WriteMode.BLOCKED`) und
-einer Obergrenze von einem Gigabyte pro Abfrage: SQL ja, `DELETE` nein, teure Abfragen nein.
+![Aufbau des Triage-Agenten](img/lektion-4-schritt-3-agent.svg)
 
-Zwei Dinge in der Grafik sind die Lektion. Die Anweisung beschreibt die Methode, wie ein
-Mensch bei einem Vorfall vorgeht, nichts darin nennt einen der Vorfälle von heute. Und die
-Docstrings der Werkzeuge sind auf Deutsch und sagen genau, was zurückkommt, weil das Modell
-sie liest: Sie sind seine Bedienungsanleitung, und das Modell entscheidet selbst, wann es
-welches aufruft.
+| Teil | Im Code | Was du dazu wissen musst |
+|---|---|---|
+| Modell | `MODEL`, Standard `gemini-3.8-flash` | Es wählt in jeder Runde den nächsten Tool Call oder füllt die Diagnose aus. |
+| Instruction | `INSTRUCTION` in `main.py` | Sie beschreibt das Vorgehen, wie ein Mensch einen Vorfall untersucht. Sie nennt keinen der Vorfälle von heute. |
+| Tools | `tools.py`, dazu das BigQuery-Tool von ADK | Ein Tool ist eine Python-Funktion. Das Modell liest ihren Docstring und entscheidet selbst, wann es sie aufruft. Darum sind die Docstrings auf Deutsch und sagen genau, was zurückkommt. |
+| Loop | `LlmAgent` und `InMemoryRunner` von ADK | Den Loop schreibt niemand von Hand, ADK führt ihn aus. Er endet nach höchstens 30 Modellaufrufen oder 10 Minuten. |
+| Output-Schema | Klasse `Diagnose` | Es legt die Felder und die erlaubten Werte fest: sechs Kategorien, Fakten getrennt von Schlussfolgerungen. |
 
-![Drei Regeln für Werkzeuge](img/lektion-4-schritt-3-regeln.svg)
+Das BigQuery-Tool bringt ADK mit. Es läuft mit Schreibsperre (`WriteMode.BLOCKED`) und einer
+Obergrenze von einem Gigabyte pro Abfrage. Ein `SELECT` geht, ein `DELETE` nicht, eine teure
+Abfrage auch nicht.
 
-Prompt:
+Für die zehn eigenen Tools gelten drei Regeln. Sie stehen oben in `tools.py`.
+
+| Regel | Was sie bedeutet | Beispiel |
+|---|---|---|
+| Nur bekannte Ressourcen | Projekt, Workflow, Scan und die erlaubten Jobs stehen in der Konfiguration des Jobs. Das Modell wählt aus dieser Liste. | `get_job("ingest-gtfs")` liefert den Job. `get_job("prod-db")` meldet `Unbekannter Job`. |
+| Knappe Antworten | Felder statt Rohtext, mit festen Obergrenzen: 5 Executions, 40 Logzeilen, 20 Audit-Einträge. | Jede Antwort geht in jeden weiteren Modellaufruf mit. Bei 5 KB pro Antwort schickt der achte Aufruf schon rund 40 KB. |
+| Kein Absturz | Ein Fehler im Tool kommt als Ergebnis zurück und nicht als Exception. | Das Modell erhält `{"status": "ERROR", "error": "403 …"}` und kann ein anderes Tool versuchen. |
+
+**Prompt**
 
 ```text
 Lies agent/main.py, agent/tools.py und agent/SPEC.md. Erkläre mir in je einem Satz: was die
-Klasse Diagnose festlegt, was in INSTRUCTION steht und was absichtlich nicht, welche
-Werkzeuge der Agent hat (die eigenen und die von ADK) und was keines davon kann, wer die
-Zeile in ops.incidents schreibt,
-und was MAX_LLM_CALLS begrenzt. Ändere nichts.
+Klasse Diagnose festlegt, was in INSTRUCTION steht und was absichtlich nicht, welche Tools
+der Agent hat (die eigenen und die von ADK) und was keines davon kann, wer die Zeile in
+ops.incidents schreibt, und was MAX_LLM_CALLS begrenzt. Ändere nichts.
 ```
 
-Was Claude Code nennen sollte: sechs Kategorien, Fakten getrennt von Schlüssen. Ein
-Vorgehen und zwei Standardabfragen, kein Vorfall. Werkzeuge für Workflow, Jobs, Logs,
-Audit-Log, Scan, Builds und Load-Jobs, keines ändert etwas. Die Zeile schreibt das Programm.
-`MAX_LLM_CALLS` begrenzt die Modellaufrufe auf 30, gegen eine Schleife, nicht gegen Kosten,
-die begrenzen die Werkzeuge. Dazu ein Zeitbudget von zehn Minuten: Läuft es ab, schreibt der
-Job trotzdem eine Zeile, Kategorie `unklar`, mit dem, was er bis dahin gelesen hat. Der
-Agent endet nie ohne Zeile.
+**Im Output von Claude Code**
 
-Und `tool_calls`: Zu jeder Diagnose schreibt der Agent mit, welche Werkzeuge er in welcher
-Reihenfolge aufgerufen hat, mit Argumenten und dem Anfang jeder Antwort. Jeder Satz der
-Diagnose lässt sich auf etwas zurückführen, das er gelesen hat. Das ist der Nachweis.
+| Frage | Das sollte Claude Code nennen |
+|---|---|
+| Klasse `Diagnose` | sechs Kategorien, Fakten getrennt von Schlussfolgerungen |
+| `INSTRUCTION` | ein Vorgehen in fünf Schritten und zwei Standardabfragen. Kein Vorfall, keine Ursache. |
+| Tools | zehn eigene für Workflow, Jobs, Logs, Audit-Log, Scan, Builds und Load-Jobs, dazu das BigQuery-Tool. Keines ändert etwas. |
+| Zeile in `ops.incidents` | Das Programm schreibt sie, mit `write_row`. Das Modell schreibt nichts. |
+| `MAX_LLM_CALLS` | höchstens 30 Modellaufrufe. Die Grenze schützt vor einem endlosen Loop. Die Kosten begrenzen die Tools mit ihren knappen Antworten. |
 
-Console: noch nichts.
+- **Stopp, wenn:** Claude Code eine Datei ändern will.
 
-Checkpoint: Claude Code hat die vier Teile, die zehn eigenen Werkzeuge plus BigQuery und
-die Grenze genannt.
+Nach zwei Eigenschaften fragt der Prompt nicht:
+
+- **Zeitbudget.** Nach zehn Minuten bricht der Job die Suche ab und schreibt trotzdem eine
+  Zeile, mit Kategorie `unklar` und dem, was er bis dahin gelesen hat. Der Agent endet nie
+  ohne Zeile.
+- **Spalte `tool_calls`.** Zu jeder Diagnose speichert der Job, welche Tools der Agent in
+  welcher Reihenfolge aufgerufen hat, mit Argumenten und dem Anfang jeder Antwort. So lässt
+  sich jeder Satz der Diagnose auf etwas zurückführen, das der Agent gelesen hat. Schritt 7
+  nutzt diese Spalte.
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] Claude Code hat die fünf Antworten aus der Tabelle genannt.
+> - [ ] Öffne `agent/tools.py` und suche am Ende der Datei die Liste `ALL`. Sie enthält zehn
+>   Tools, und keines davon schreibt, deployt, startet oder löscht.
 
 ---
 
-## 4. Identität, Deploy, Selbsttest
+## 4. Den Agenten deployen
 
-**Warum.** Der Agent läuft als Cloud-Run-Job `triage`, wie der Ingest und der Transform. Er
-bekommt eine eigene Identität, `triage-sa`, mit Leserollen auf allem, was er anschauen soll,
-und Schreibrecht nur auf dem Dataset `ops`. Das Dataset legst du an, nicht der Job. Die
-Tabelle darin legt der Job beim ersten Lauf an, dafür hat er das Recht.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der Agent läuft als Cloud-Run-Job `triage`, mit einer eigenen Identität, die
+>   fast nur lesen darf.
+> - **Du machst:** das Dataset `ops` und den Service-Account `triage-sa` anlegen, Rollen
+>   vergeben, deployen, den Selbsttest starten.
+> - **Wartezeit:** Der Build dauert drei bis fünf Minuten.
 
-**Die Rollen, und warum jede.** Workflows Viewer, Cloud Run Viewer, Logs Viewer: Execution,
-Jobs und Logs lesen. Dataplex DataScan DataViewer: Regeln und Ergebnisse des Scans. Cloud
-Build Viewer: wann wer welchen Job deployt hat. BigQuery Job User: Abfragen ausführen.
-BigQuery Metadata Viewer: Tabellen und Partitionen sehen, mit Zeilenzahlen, aber ohne
-Zeilen. BigQuery Resource Viewer: die Load-Jobs anderer Konten sehen, das steht in keiner
-`INFORMATION_SCHEMA`-Sicht. Agent Platform User: Gemini aufrufen. Und BigQuery Data Editor
-nur auf `ops`. Was fehlt: eine Leserolle auf `raw`. Der Agent sieht, dass eine Partition 5.2
-Millionen Zeilen hat, aber keine einzige davon. Für eine Diagnose reicht das, und es ist der
-Unterschied zwischen einem Werkzeug, das man einem Modell gibt, und einem, das man ihm nicht
-gibt.
+Der Agent läuft als Cloud-Run-Job, wie der Ingest und der Transform. Das Dataset `ops` legst
+du an. Die Tabelle darin legt der Job beim ersten Lauf selbst an.
 
-Ein Unterschied zu Lektion 3: Dort rief BigQuery das Modell auf, mit der Identität der
-Verbindung. Hier ruft der Job das Modell selbst auf, mit seiner eigenen Identität, über
-Vertex AI in der Location `eu`. Darum braucht `triage-sa` Agent Platform User, und darum
-steht in der Umgebung des Jobs `GOOGLE_CLOUD_LOCATION=eu`.
+**Welche Rolle wofür**
 
-Prompt 1:
+| Rolle | Wo | Wofür | Zeile im Selbsttest |
+|---|---|---|---|
+| Workflows Viewer | Projekt | den Workflow und seine Executions lesen | `get_workflow`, `get_workflow_execution`, `list_workflow_executions` |
+| Cloud Run Viewer | Projekt | die Jobs und ihre Executions lesen | `get_job`, `list_job_executions` |
+| Logs Viewer | Projekt | Logzeilen und Audit-Log lesen | `get_execution_log`, `get_admin_activity` |
+| Dataplex DataScan DataViewer | Projekt | Regeln und Ergebnisse des Scans lesen | `get_datascan` |
+| Cloud Build Viewer | Projekt | sehen, wann wer welchen Job deployt hat | `list_builds` |
+| BigQuery Job User | Projekt | Abfragen ausführen | `bigquery PARTITIONS`, `bigquery JOBS_BY_PROJECT` |
+| BigQuery Metadata Viewer | Projekt | Tabellen und Partitionen mit Zeilenzahlen sehen, ohne die Zeilen selbst | `bigquery PARTITIONS`, `bigquery JOBS_BY_PROJECT` |
+| BigQuery Resource Viewer | Projekt | die Load-Jobs anderer Konten sehen | `get_load_jobs` |
+| Agent Platform User | Projekt | Gemini aufrufen | keine, zeigt sich erst bei der ersten Triage |
+| BigQuery Data Editor | nur Dataset `ops` | die Tabelle `ops.incidents` anlegen und eine Zeile schreiben | `ops.incidents` |
+
+Auf dem Dataset `raw` bekommt `triage-sa` keine Rolle. Der Agent sieht, dass eine Partition
+5.2 Millionen Zeilen hat, aber keine einzige dieser Zeilen. Für eine Diagnose reicht das.
+
+<details>
+<summary>Warum braucht <code>triage-sa</code> die Rolle Agent Platform User? Der Unterschied
+zu Lektion 3</summary>
+
+In Lektion 3 rief BigQuery das Modell auf, mit der Identität der Verbindung `vertex-ai`. Hier
+ruft der Job das Modell selbst auf, mit seiner eigenen Identität, über Vertex AI in der
+Location `eu`. Darum braucht `triage-sa` die Rolle Agent Platform User, und darum steht in
+der Umgebung des Jobs `GOOGLE_CLOUD_LOCATION=eu`.
+
+</details>
+
+**Prompt 1: Identität und Rollen**
 
 ```text
 Lege das Dataset ops in europe-west6 an. Lege einen Service-Account triage-sa an und warte,
-bis describe ihn zeigt. Gib ihm auf dem Projekt die Rollen roles/workflows.viewer,
-roles/run.viewer, roles/logging.viewer, roles/dataplex.dataScanDataViewer,
-roles/cloudbuild.builds.viewer, roles/bigquery.jobUser, roles/bigquery.metadataViewer,
-roles/bigquery.resourceViewer und roles/aiplatform.user, und auf dem Dataset ops die Rolle
-BigQuery Data Editor (Datasets haben kein add-iam-policy-binding: bq show nach einer Datei,
-access ergänzen, bq update --source). Keine Rolle auf dem Dataset raw. Deploye dann agent/ als
-Cloud-Run-Job triage in europe-west6 mit triage-sa, 1 GiB Speicher, 1 CPU, Task-Timeout 15
-Minuten, keine Wiederholungen, und den Umgebungsvariablen GOOGLE_CLOUD_PROJECT (meine
-Projekt-ID), GOOGLE_CLOUD_LOCATION=eu und GOOGLE_GENAI_USE_VERTEXAI=1.
+bis describe ihn zeigt. Lies agent/README.md und gib triage-sa genau die Rollen aus der
+Tabelle dort: die neun Rollen auf dem Projekt, und auf dem Dataset ops die Rolle BigQuery
+Data Editor (Datasets haben kein add-iam-policy-binding: bq show nach einer Datei, access
+ergänzen, bq update --source). Keine Rolle auf dem Dataset raw.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 bq mk --location=europe-west6 ops
@@ -339,34 +451,67 @@ done
 bq show --format=prettyjson daeng-KÜRZEL-XXXX:ops > /tmp/ops-dataset.json
 # Datei: in access einen Eintrag {"role": "WRITER", "userByEmail": "triage-sa@..."} ergänzen
 bq update --source /tmp/ops-dataset.json daeng-KÜRZEL-XXXX:ops
+```
 
+**Im Output von Claude Code**
+
+- **Muss vorkommen:** die Adresse `triage-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com`,
+  neun Rollen auf dem Projekt, und in der Datei für `ops` ein neuer Eintrag mit
+  `"role": "WRITER"` für `triage-sa`.
+- **Darf abweichen:** Claude Code vergibt die neun Rollen in einer Schleife wie oben oder
+  mit neun einzelnen Befehlen. Lies in beiden Fällen jede Rolle.
+- **Stopp, wenn:** eine Rolle vorkommt, die nicht in der Tabelle steht, oder irgendeine Rolle
+  auf `raw`.
+
+<details>
+<summary>Warum drei Befehle für das Dataset?</summary>
+
+Für Datasets gibt es kein `add-iam-policy-binding`. Darum derselbe Dreischritt wie bei der
+Scan-Policy in Lektion 2: die Rechte in eine Datei lesen, die Datei ergänzen, zurückschreiben.
+`WRITER` in der Datei entspricht der Rolle BigQuery Data Editor.
+
+</details>
+
+**Prompt 2: Deploy**
+
+```text
+Deploye agent/ als Cloud-Run-Job triage in europe-west6 mit triage-sa, 1 GiB Speicher, 1 CPU,
+Task-Timeout 15 Minuten, keine Wiederholungen, und den Umgebungsvariablen
+GOOGLE_CLOUD_PROJECT (meine Projekt-ID), GOOGLE_CLOUD_LOCATION=eu und
+GOOGLE_GENAI_USE_VERTEXAI=1.
+```
+
+**Befehle**
+
+```bash
 gcloud run jobs deploy triage --source agent --region europe-west6 \
   --service-account=triage-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com \
   --set-env-vars=GOOGLE_CLOUD_PROJECT=daeng-KÜRZEL-XXXX,GOOGLE_CLOUD_LOCATION=eu,GOOGLE_GENAI_USE_VERTEXAI=1 \
   --memory=1Gi --cpu=1 --task-timeout=15m --max-retries=0
 ```
 
-Neun Mal dieselbe Zeile für die Rollen, Claude Code macht daraus vielleicht eine Schleife
-wie oben, vielleicht neun Befehle. Beides ist in Ordnung, lies die Rollen. Für das Dataset
-gibt es kein `add-iam-policy-binding`, darum derselbe Dreischritt wie bei der Scan-Policy in
-Lektion 2: lesen, Datei ergänzen, zurückschreiben. `WRITER` in der Datei ist BigQuery Data
-Editor. `--max-retries=0` ist wichtig: Scheitert eine Triage, soll sie nicht dreimal
-wiederholt werden, jede Wiederholung kostet Modellaufrufe.
+**Während du wartest:** Der Build dauert drei bis fünf Minuten. Das Image ist grösser als
+beim Ingest, weil ADK viele Pakete mitbringt. Sieh in dieser Zeit in
+[IAM](https://console.cloud.google.com/iam-admin/iam) nach: `triage-sa` hat neun Rollen.
 
-Der Build dauert drei bis fünf Minuten, das Image ist grösser als beim Ingest, ADK bringt
-einiges mit. Währenddessen: [IAM](https://console.cloud.google.com/iam-admin/iam) zeigt
-`triage-sa` mit neun Rollen. [BigQuery](https://console.cloud.google.com/bigquery) → Dataset
-`ops` → Freigabe (englisch Sharing) → Berechtigungen zeigt `triage-sa` als BigQuery Data
-Editor, nur hier.
+**Im Output von Claude Code**
 
-Prompt 2, wenn der Deploy fertig ist:
+- **Muss vorkommen:** ein Build, und danach der Job `triage` in `europe-west6` mit
+  `triage-sa` und den drei Umgebungsvariablen.
+- **Darf abweichen:** Der Auto-Modus sperrt den Deploy. Dann führst du den Befehl mit der
+  `!`-Zeile aus, die Claude Code anbietet.
+- **Stopp, wenn:** der Befehl `gcloud run deploy` ohne `jobs` lautet (das wäre ein Dienst
+  mit einer Adresse), oder `--max-retries=0` fehlt. Scheitert eine Triage, soll Cloud Run
+  sie nicht wiederholen, denn jede Wiederholung kostet Modellaufrufe.
+
+**Prompt 3: Selbsttest**
 
 ```text
 Starte den Job triage einmal mit dem Argument --selftest und warte. Zeige mir dann alle
 Logzeilen dieser Execution, die mit SELFTEST beginnen.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 gcloud run jobs execute triage --region europe-west6 --wait --args=--selftest
@@ -375,35 +520,48 @@ gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name=
   --limit=20 --order=asc --format="value(textPayload)"
 ```
 
-Der Selbsttest ruft jedes Werkzeug einmal auf, unter der Identität des Jobs, und zwei
-Abfragen auf `INFORMATION_SCHEMA`, und legt die Tabelle `ops.incidents` an. Jede Zeile endet
-mit `OK`. Endet eine mit `ERROR` und `403`, fehlt eine Rolle, und die Zeile sagt, welches
-Werkzeug sie braucht. Das ist der Zweck des Selbsttests: Rollen prüfen, bevor der erste
-Vorfall kommt, und nicht während.
+Der Selbsttest ruft jedes Tool einmal auf, unter der Identität des Jobs. Dazu führt er zwei
+Abfragen auf `INFORMATION_SCHEMA` aus und legt die Tabelle `ops.incidents` an. So zeigen
+sich fehlende Rollen, bevor der Agent den ersten Vorfall untersucht.
 
-Console: [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `triage` → eine
-Execution, grün, "Ausgeführt von" dein Konto.
-[BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `incidents`, 19 Spalten, 0
-Zeilen.
+**Im Output von Claude Code**
 
-Checkpoint: alle `SELFTEST`-Zeilen `OK`, Tabelle `ops.incidents` existiert und ist leer.
+- **Muss vorkommen:** rund 15 Zeilen, die mit `SELFTEST` beginnen. Jede enthält `OK`.
+- **Stopp, wenn:** eine Zeile `ERROR` enthält. Bei `403` fehlt eine Rolle. Die Zeile nennt
+  das Tool, die Tabelle oben nennt die Rolle dazu.
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `triage`: eine
+>   Execution, grün, "Ausgeführt von" ist dein Konto.
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `incidents`: 19
+>   Spalten, 0 Zeilen.
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → Dataset `ops` → Freigabe
+>   (englisch Sharing) → Berechtigungen: `triage-sa` ist BigQuery Data Editor. Auf `raw`
+>   kommt `triage-sa` nicht vor.
 
 ---
 
-## 5. Der erste Vorfall: die Regel
+## 5. Vorfall 1: die Diagnose
 
-**Warum.** Inzwischen ist die Execution aus Schritt 1 gescheitert, in `check_gate`, mit dem
-Text aus Schritt 2 und deinem Scan-Job darin. Jetzt bekommt der Agent die ID dieser
-Execution, und sonst nichts. Keinen Fehlertext, keine Vermutung. Was er wissen will, liest
-er selbst.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der Agent untersucht die gescheiterte Execution aus Schritt 1 und schreibt seine
+>   erste Diagnose.
+> - **Du machst:** die ID der Execution holen, den Job `triage` damit starten, zwei Views
+>   anlegen, die Diagnose lesen.
+> - **Wartezeit:** Die Triage dauert zwei bis drei Minuten.
 
-Prompt 1:
+Die Execution aus Schritt 1 ist inzwischen gescheitert, im Schritt `check_gate`. Der Agent
+bekommt nur ihre ID. Den Fehlertext und alles Weitere liest er selbst.
+
+**Prompt 1: die Execution**
 
 ```text
 Zeige mir die letzte Execution von gtfs-pipeline: Zustand, Beginn, Ende, und den Fehlertext.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 gcloud workflows executions list gtfs-pipeline --location=europe-west6 --limit=1
@@ -412,112 +570,150 @@ gcloud workflows executions describe EXECUTION-ID --workflow=gtfs-pipeline \
   --location=europe-west6
 ```
 
-Zustand `FAILED`, der Fehlertext beginnt mit `Qualitätsschranke geschlossen`, nicht
-bestandene Regel `min-one-million-rows-per-version`. Die ID steht am Ende von `name`, nach
-`executions/`.
+**Im Output von Claude Code**
 
-Prompt 2:
+- **Muss vorkommen:** der Zustand `FAILED` und ein Fehlertext, der mit
+  `Qualitätsschranke geschlossen` beginnt und die Regel `min-one-million-rows-per-version`
+  nennt. Die ID der Execution steht am Ende von `name`, nach `executions/`.
+- **Darf abweichen:** Der Zustand ist noch `ACTIVE`. Dann warte zwei Minuten und frag
+  nochmals.
+
+**Prompt 2: die Triage**
 
 ```text
 Starte den Job triage mit der ID dieser Execution als einzigem Argument und warte.
 ```
 
-Befehl:
+**Befehle**
 
 ```bash
 gcloud run jobs execute triage --region europe-west6 --wait --args=EXECUTION-ID
 ```
 
-Die Triage dauert zwei bis drei Minuten, zwanzig Sekunden davon ist der Kaltstart, der Rest
-hängt vom Tempo des Modells ab, das zwischen fünf und zwanzig Sekunden pro Aufruf
-schwankt. Im Log der Execution siehst du währenddessen eine Zeile pro Werkzeugaufruf,
-`WERKZEUG get_workflow_execution {"execution_id": ...}`, dann `WERKZEUG get_datascan {}`,
-dann `WERKZEUG get_admin_activity {"resource": "trips-quality", ...}`, dazu pro Modellaufruf
-eine Zeile `MODELL` mit seiner Dauer, und am Ende den Bericht.
-
-Die Zeile in `ops.incidents` hat 19 Spalten, drei davon sind Listen, eine ist JSON. Zum
-Lesen baust du dir zwei Sichten, die Definitionen liegen in `agent/views/`: `ops.vorfaelle`,
-eine Zeile pro Vorfall mit deutschen Spaltennamen, die Fakten und Schlüsse zeilenweise, und
-`ops.werkzeugaufrufe`, ein Werkzeugaufruf pro Zeile. Die Sichten gehören dir, der Job kennt
-sie nicht.
-
-Prompt 3:
+**Während du wartest:** Die Triage dauert zwei bis drei Minuten. Zehn bis zwanzig Sekunden
+davon sind Kaltstart, der Rest hängt vom Modell ab, das zwischen fünf und zwanzig Sekunden
+pro Aufruf braucht. Öffne [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) →
+`triage` → die zweite Execution → Logs. Pro Tool Call erscheint eine Zeile `TOOL`, pro
+Modellaufruf eine Zeile `MODELL` mit der Dauer, am Ende der Bericht:
 
 ```text
-Lege die zwei Views aus agent/views/vorfaelle.sql und agent/views/werkzeugaufrufe.sql an.
-Zeige mir dann aus ops.vorfaelle die Zeile zu dieser Execution: kategorie, konfidenz,
-was_geschah, ursache, vorschlag, und fakten, schluesse und wo_nachschauen je als Zeilen.
+TOOL get_workflow_execution {"execution_id": ...}
+TOOL get_datascan {}
+TOOL get_admin_activity {"resource": "trips-quality", ...}
+MODELL Aufruf 4: 8 s
 ```
 
-Befehle:
+**Im Output von Claude Code**
+
+- **Muss vorkommen:** Die Execution von `triage` endet erfolgreich.
+- **Darf abweichen:** Claude Code holt den Bericht aus dem Log und fasst ihn zusammen. Lies
+  die Diagnose trotzdem selbst, mit Prompt 3.
+
+Die Zeile in `ops.incidents` hat 19 Spalten. Drei davon sind Listen, eine ist JSON. Zum
+Lesen legst du zwei Views an. Die Definitionen liegen in `agent/views/`.
+
+| View | Was sie zeigt |
+|---|---|
+| `ops.v_incidents` | eine Zeile pro Vorfall. Die drei Listen stehen als Text da, ein Eintrag pro Zeile. |
+| `ops.v_tool_calls` | einen Tool Call pro Zeile, in der Reihenfolge des Agenten |
+
+Die Spalten heissen wie in `ops.incidents`. Der Job kennt die Views nicht, sie sind nur für
+dich.
+
+**Prompt 3: die Diagnose lesen**
+
+```text
+Lege die zwei Views aus agent/views/v_incidents.sql und agent/views/v_tool_calls.sql an.
+Zeige mir dann aus ops.v_incidents die Zeile zu dieser Execution: category, confidence,
+what_happened, cause, proposed_fix, und facts, inferences und where_to_look je als Zeilen.
+```
+
+**Befehle**
 
 ```bash
-bq query --use_legacy_sql=false < agent/views/vorfaelle.sql
-bq query --use_legacy_sql=false < agent/views/werkzeugaufrufe.sql
+bq query --use_legacy_sql=false < agent/views/v_incidents.sql
+bq query --use_legacy_sql=false < agent/views/v_tool_calls.sql
 
 bq query --use_legacy_sql=false \
-  "SELECT kategorie, konfidenz, was_geschah, ursache, vorschlag, fakten, schluesse, wo_nachschauen
-   FROM ops.vorfaelle WHERE execution_id = 'EXECUTION-ID'"
+  "SELECT category, confidence, what_happened, cause, proposed_fix, facts, inferences,
+          where_to_look
+   FROM ops.v_incidents WHERE workflow_execution = 'EXECUTION-ID'"
 ```
 
+**In der Diagnose des Agenten**
+
+| Spalte | Das sollte der Agent finden |
+|---|---|
+| `category` | `Regel zu streng` |
+| `confidence` | `hoch` |
+| `inferences` | Die Daten haben sich nicht geändert. Die Schwelle liegt jetzt über der üblichen Zeilenzahl einer Version, darum fällt jede Version durch. |
+| `proposed_fix` | die Regel auf die vorige Schwelle zurückstellen, dann den Workflow einmal laufen lassen |
+
+In `facts` steht hinter jedem Fakt das Tool, mit dem der Agent ihn gelesen hat:
+
+| Fakt | Tool |
+|---|---|
+| Die Execution scheiterte in `check_gate`, an der Regel `min-one-million-rows-per-version`. | `get_workflow_execution` |
+| Die Regel prüft `COUNT(*) < 3000000` pro Partition. Sie scheitert für alle Partitionen, nicht nur für eine. | `get_datascan` |
+| Die Partitionen haben je rund 2.6 Millionen Zeilen, wie in früheren Läufen. | `execute_sql` auf `PARTITIONS` |
+| Dein Konto hat den Scan vor wenigen Minuten geändert (`UpdateDataScan`). Vorher stand die Regel auf `< 1000000`. | `get_admin_activity` |
+| Die früheren Scan-Läufe waren erfolgreich. | `get_datascan` |
+
+**Wenn deine Diagnose abweicht** (`confidence` ist `mittel`, oder `category` ist
+`Daten geändert`), lies `facts`:
+
+- **Die Regeländerung steht in `facts`.** Das Modell hat sie gelesen und anders gewichtet. In
+  `inferences` siehst du, an welcher Stelle seine Begründung von der erwarteten abweicht.
+- **Die Regeländerung fehlt in `facts`.** Der Agent hat `get_admin_activity` für den Scan
+  nicht aufgerufen. Die View `ops.v_tool_calls` zeigt, was er stattdessen gelesen hat.
+
+In beiden Fällen änderst du nichts. Für solche Fälle hat die Zeile den `status` `offen`, und
+ein Mensch liest sie.
+
 > [!IMPORTANT]
-> **Selbst lesen, nicht nur die Zusammenfassung von Claude Code.**
-> [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `vorfaelle` → **Abfragen**.
-> Eine Sicht hat keine Vorschau, du führst sie aus, das kostet bei dieser Grösse nichts. Die
-> Console schreibt `SELECT  FROM ... LIMIT 1000` und lässt die Spalten leer: Setze ein `*`
-> zwischen `SELECT` und `FROM`, dann **Ausführen**. Über den Ergebnissen gibt es den Schalter
-> **JSON**, dort stehen die Fakten untereinander, je eine Zeile mit dem Werkzeug in Klammern.
+> **Selbst prüfen**
+> - [ ] Lies die Diagnose selbst und nicht nur die Zusammenfassung von Claude Code:
+>   [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `v_incidents` →
+>   **Abfragen**. Die Console schreibt `SELECT  FROM ... LIMIT 1000` und lässt die Spalten
+>   leer. Setze ein `*` zwischen `SELECT` und `FROM` und klicke **Ausführen**. Eine View hat
+>   keine Vorschau, und die Abfrage kostet bei dieser Grösse nichts.
+> - [ ] Im Ergebnis steht eine Zeile, `category` ist `Regel zu streng`, `status` ist `offen`.
+>   Der Schalter **JSON** über den Ergebnissen zeigt die Fakten untereinander, je eine Zeile
+>   mit dem Tool in Klammern.
+> - [ ] [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `triage` → die zweite
+>   Execution → Logs: nach den `TOOL`-Zeilen der Bericht mit Kategorie, Fakten und
+>   Schlussfolgerungen, am Ende die Tabelle der Tools mit Aufrufen und Zeichen, die Token und
+>   die Dauer.
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `ops`: zwei Views neben der
+>   Tabelle `incidents`.
 
-Was der Agent finden sollte: Kategorie `Regel zu streng`, Konfidenz `hoch`. In den Fakten:
-Die Execution scheiterte in `check_gate`, Regel `min-one-million-rows-per-version`
-(`get_workflow_execution`). Die Regel prüft `COUNT(*) < 3000000` pro Partition, und sie
-scheiterte für alle Partitionen, nicht für eine (`get_datascan`). Die Partitionen haben je
-rund 2.6 Millionen Zeilen, wie immer (`execute_sql` auf `PARTITIONS`). Vor wenigen Minuten
-hat dein Konto den Scan geändert, `UpdateDataScan`, und die Regel stand vorher auf `<
-1000000` (`get_admin_activity`). Die vorigen Scan-Läufe haben bestanden. In den Schlüssen:
-Die Daten sind unverändert, die Schwelle wurde über den Normalwert gehoben, deshalb fällt
-jede Version durch. Vorschlag: die Regel auf die vorige Schwelle zurückstellen, dann den
-Workflow einmal laufen lassen.
+**Einordnung**
 
-Drei Dinge daran. Erstens: Die Konfidenz ist `hoch`, weil die Ursache in den Fakten steht,
-die Änderung der Regel ist im Audit-Log, mit Zeit und Konto. Das Modell hat sie nicht
-erschlossen, es hat sie gelesen. Zweitens: Der Agent nennt, wer es war. Das ist dein Konto,
-und im Betrieb wäre es das des Kollegen, und das ist kein Vorwurf, sondern die Stelle, an
-der man nachfragt. Drittens: Der Vorschlag stellt einen früheren Zustand wieder her. Der
-Agent schlägt nicht vor, die Daten anzupassen oder die Regel zu löschen. Das steht so in der
-Anweisung, und es ist die Regel für alle Vorschläge: nur, was einen bekannten Zustand
-wiederherstellt oder einen idempotenten Schritt wiederholt.
+An dieser Diagnose siehst du drei Regeln, die für jede Diagnose des Agenten gelten:
 
-Wenn die Konfidenz `mittel` ist oder die Kategorie `Daten geändert`: Lies die Fakten. Steht
-die Regeländerung drin, hat das Modell sie gelesen und anders gewichtet, und du siehst in
-`facts` und `inferences`, wo es abgebogen ist. Steht sie nicht drin, hat der Agent
-`get_admin_activity` für den Scan nicht aufgerufen, und `tool_calls` zeigt dir, was er
-stattdessen gelesen hat. Beides ist kein Grund, etwas zu ändern. Es ist der Grund, warum die
-Zeile `status: offen` hat und ein Mensch sie liest.
-
-Console: [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `triage` → die
-zweite Execution → Logs: die `WERKZEUG`-Zeilen und der Bericht mit Kategorie, Fakten,
-Schlüssen, und am Ende die Tabelle der Werkzeuge mit Aufrufen und Zeichen, Token und Dauer.
-Und [BigQuery](https://console.cloud.google.com/bigquery) → `ops`: zwei Sichten neben der
-Tabelle.
-
-Checkpoint: eine Zeile in `ops.vorfaelle`, Kategorie `Regel zu streng`, `status` ist
-`offen`.
+1. **`confidence` ist `hoch`, weil die Ursache ein Fakt ist.** Die Änderung der Regel steht
+   im Audit-Log, mit Zeit und Konto. Der Agent musste sie nicht ableiten.
+2. **Der Agent nennt das Konto.** Hier ist es deines, im Betrieb wäre es das des Kollegen.
+   Bei dieser Person fragt man nach.
+3. **Der Vorschlag stellt einen früheren Zustand wieder her.** Der Agent schlägt weder vor,
+   die Daten anzupassen, noch die Regel zu löschen. So verlangt es die Instruction: Ein
+   Vorschlag darf nur einen bekannten Zustand wiederherstellen oder einen idempotenten
+   Schritt wiederholen.
 
 ---
 
-## 6. Reparieren, und der zweite Vorfall
+## 6a. Vorfall 1 reparieren
 
-Zwei Dinge in diesem Schritt, nacheinander: zuerst die Reparatur des ersten Vorfalls, dann
-der Beginn des zweiten.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der Scan prüft wieder mit der ursprünglichen Schwelle.
+> - **Du machst:** den Vorschlag des Agenten selbst umsetzen, mit einem Befehl und der Datei
+>   aus dem Repo.
 
-**Zuerst die Reparatur.** Der Agent hat vorgeschlagen, die Regel auf die vorige Schwelle
-zurückzustellen. Das führst du aus, nicht er: ein Befehl, mit der Datei aus dem Repo, in der
-die Schwelle noch stimmt. Jetzt und nicht erst in Schritt 10, weil der nächste Lauf der
-Pipeline sonst an zwei Regeln scheitert, und der Agent zwei Ursachen auf einmal vor sich
-hätte.
+Du reparierst jetzt und nicht erst in Schritt 10. Sonst würde der nächste Lauf an zwei
+Regeln scheitern, und der Agent hätte zwei Ursachen gleichzeitig vor sich.
 
-Prompt 1:
+**Prompt**
 
 ```text
 Stelle den Scan trips-quality mit checks/trips_quality.yaml aus dem Repo wieder her, das ist
@@ -525,7 +721,7 @@ meine Kopie mit meiner Projekt-ID, und zeige mir danach die Schwelle der Regel
 min-one-million-rows-per-version.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 gcloud dataplex datascans update data-quality trips-quality --location=europe-west6 \
@@ -535,19 +731,45 @@ gcloud dataplex datascans describe trips-quality --location=europe-west6 --view=
   --format="value(dataQualitySpec.rules[4].sqlAssertion.sqlStatement)"
 ```
 
-**Dann der zweite Vorfall.** Der ist anders als der erste: Diesmal ändert sich kein
-Regelwerk und keine Rolle, sondern Code, und der Code tut genau das, was im Commit steht.
+**Im Output von Claude Code**
 
-Die Geschichte: Ein Kollege hat bemerkt, dass der Ingest bei einem zweiten Lauf derselben
-Version die Partition ersetzt. Das kommt ihm riskant vor, "da könnte etwas verloren gehen",
-und er stellt auf Anhängen um. Der Patch liegt in `incidents/ingest-append.patch`, mit
-seiner Begründung. Lies ihn. Er ändert ein Wort, `WRITE_TRUNCATE` wird `WRITE_APPEND`, und
-die Begründung klingt vernünftig. Was passieren wird: Der nächste Lauf lädt dieselbe
-Version, die schon in `raw.trips` liegt, und hängt sie an sich selbst an. Jede `trip_id` ist
-dann doppelt, und die Regel `trip-id-unique-per-version` aus Lektion 1 schliesst die
-Schranke. Der Mart behält die letzte gute Version, so war es gedacht.
+- **Muss vorkommen:** das SQL der Regel mit `< 1000000`.
 
-Prompt 2:
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `raw` → `trips` → Tab
+>   **Data Quality** → Scan `trips-quality`: Die Regel zeigt wieder `< 1000000`.
+
+---
+
+## 6b. Vorfall 2 auslösen: der Code
+
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der zweite Vorfall läuft, während du in Schritt 7 die Tool Calls liest.
+> - **Du machst:** einen Patch auf den Ingest-Job anwenden, den Job neu deployen, die
+>   Pipeline starten.
+> - **Wartezeit:** drei Minuten Build, danach scheitert die Pipeline nach sieben bis acht
+>   Minuten. Du wartest nicht darauf.
+
+**Ausgangslage**
+
+Beim zweiten Vorfall ändert jemand den Code des Ingest-Jobs. Regeln und Rollen bleiben
+gleich. Ein Kollege hat bemerkt, dass der Ingest bei einem zweiten Lauf derselben Version die
+Partition ersetzt. Das kommt ihm riskant vor ("da könnte etwas verloren gehen"), und er
+stellt auf Anhängen um. Der Patch liegt in `incidents/ingest-append.patch`, mit seiner
+Begründung. Er ändert ein Wort: `WRITE_TRUNCATE` wird `WRITE_APPEND`.
+
+Die Folge: Der nächste Lauf lädt die Version, die schon in `raw.trips` liegt, und hängt sie
+an sich selbst an. Jede `trip_id` kommt dann doppelt vor, und die Regel
+`trip-id-unique-per-version` aus Lektion 1 schliesst die Qualitätsschranke. Der Mart behält
+die letzte gute Version.
+
+> [!WARNING]
+> **Ab hier geht absichtlich etwas kaputt.** Die Befehle stammen aus `incidents/README.md`,
+> Abschnitt C. Claude Code führt sie nur aus, weil dein Prompt es ausdrücklich verlangt.
+
+**Prompt**
 
 ```text
 Lies incidents/README.md, Abschnitt C, und incidents/ingest-append.patch, und erkläre mir in
@@ -558,7 +780,7 @@ starte gtfs-pipeline, ohne auf das Ende zu warten (gcloud workflows execute). Co
 nichts.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 git apply incidents/ingest-append.patch
@@ -570,105 +792,149 @@ gcloud run jobs deploy ingest-gtfs --source ingest --region europe-west6 \
 gcloud workflows execute gtfs-pipeline --location=europe-west6
 ```
 
-Was Claude Code zur Begründung sagen sollte: Ersetzen war Absicht. Die Partition gehört zu
-genau einer Version, ein zweiter Lauf derselben Version bringt dieselben Zeilen, und
-Ersetzen macht den zweiten Lauf harmlos. Anhängen macht ihn zur Verdopplung. Das stand als
-Kommentar direkt über der Zeile, der Patch lässt den Kommentar stehen und ändert die Zeile
-darunter. Lies `git diff ingest/main.py` einmal selbst, dieser Widerspruch zwischen
-Kommentar und Code ist typisch für Änderungen, die in Eile gemacht wurden.
+**Im Output von Claude Code**
 
-Der Build dauert drei Minuten, dann läuft die Pipeline acht Minuten, bis die Schranke
-schliesst. Schritt 7 braucht die Pipeline nicht.
+- **Muss vorkommen:** die Erklärung, warum die Begründung im Patch falsch ist. Sinngemäss:
+  Das Ersetzen war Absicht. Eine Partition gehört zu genau einer Version, und ein zweiter
+  Lauf derselben Version bringt dieselben Zeilen. Mit Ersetzen ist der zweite Lauf harmlos,
+  mit Anhängen verdoppelt er die Daten.
+- **Muss vorkommen:** ein Build für `ingest-gtfs` und die ID der neuen Execution.
+- **Stopp, wenn:** Claude Code committen will, oder der Patch mehr als eine Zeile in
+  `ingest/main.py` ändert.
 
-Console: [Cloud Build → Verlauf](https://console.cloud.google.com/cloud-build/builds): ein
-neuer Build für `ingest-gtfs`. [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs)
-→ `ingest-gtfs` → Tab Revisionen oder YAML: eine neue Generation, `Zuletzt geändert von`
-dein Konto, eben.
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] Lies `git diff ingest/main.py` selbst. Genau eine Zeile ist geändert. Direkt darüber
+>   steht ein Kommentar, der das Ersetzen begründet. Der Patch lässt den Kommentar stehen und
+>   ändert die Zeile darunter.
+> - [ ] [Cloud Build → Verlauf](https://console.cloud.google.com/cloud-build/builds): ein
+>   neuer Build für `ingest-gtfs`, grün.
+> - [ ] [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `ingest-gtfs` → Tab
+>   Revisionen oder YAML: eine neue Generation, "Zuletzt geändert von" ist dein Konto.
+> - [ ] [Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline`: Eine
+>   Execution ist `ACTIVE`.
 
-Checkpoint: Regel steht wieder auf `< 1000000`, `git diff` zeigt eine geänderte Zeile in
-`ingest/main.py`, Build grün, Execution `ACTIVE`.
+**Einordnung**
+
+Ein Kommentar, der dem Code darunter widerspricht, ist typisch für Änderungen, die in Eile
+entstehen. Der Agent kann diesen Widerspruch nicht sehen, weil er kein Tool für das Repo hat.
+Schritt 8 zeigt, wie weit er ohne den Code kommt.
+
+Weiter mit Schritt 7. Er braucht die Pipeline nicht.
 
 ---
 
-## 7. Der Nachweis, und was er kostet
+## 7. Tool Calls und Kosten
 
-**Warum.** Die Pipeline braucht jetzt elf Minuten, bis der zweite Vorfall sichtbar wird, und
-die gehören dem Teil der Zeile, den du in Schritt 5 übersprungen hast. In Schritt 5 hast du
-gelesen, was der Agent gefunden hat. Hier liest du, woher er es weiss: welche Werkzeuge er
-in welcher Reihenfolge aufgerufen hat, was jedes zurückgab, wie lange es dauerte und was es
-gekostet hat. Das ist der Teil, den ein Team braucht, bevor es einem Agenten vertraut, nicht
-ob er recht hatte, sondern ob man es nachprüfen kann.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** nachvollziehen, woher der Agent weiss, was er in Schritt 5 geschrieben hat, und
+>   was die Diagnose gekostet hat.
+> - **Du machst:** die Tool Calls der Diagnose aus Schritt 5 in ihrer Reihenfolge lesen.
 
-Prompt:
+In Schritt 5 hast du gelesen, was der Agent gefunden hat. Die Spalte `tool_calls` zeigt, wie
+er dazu kam: welche Tools er aufgerufen hat, mit welchen Argumenten, und wie viel Text jedes
+zurückgab. Diesen Nachweis braucht ein Team, bevor es einem Agenten vertraut. Es muss
+nachprüfen können, worauf eine Diagnose beruht.
+
+**Prompt**
 
 ```text
-Zeige mir aus ops.vorfaelle für den neuesten Vorfall: kategorie, konfidenz, werkzeugaufrufe,
-sekunden, prompt_tokens, output_tokens, modell. Dann aus ops.werkzeugaufrufe die Aufrufe
-dieses Vorfalls in ihrer Reihenfolge: nr, werkzeug, argumente, zeichen.
+Zeige mir aus ops.v_incidents für den neuesten Vorfall: category, confidence,
+tool_call_count, duration_seconds, prompt_tokens, output_tokens, model_version. Dann aus
+ops.v_tool_calls die Aufrufe dieses Vorfalls in ihrer Reihenfolge: call_no, tool, args,
+chars.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 bq query --use_legacy_sql=false \
-  "SELECT kategorie, konfidenz, werkzeugaufrufe, sekunden, prompt_tokens, output_tokens, modell
-   FROM ops.vorfaelle ORDER BY created_at DESC LIMIT 1"
+  "SELECT category, confidence, tool_call_count, duration_seconds, prompt_tokens,
+          output_tokens, model_version
+   FROM ops.v_incidents ORDER BY created_at DESC LIMIT 1"
 
 bq query --use_legacy_sql=false \
-  "SELECT nr, werkzeug, argumente, zeichen FROM ops.werkzeugaufrufe
-   WHERE incident_id = (SELECT incident_id FROM ops.vorfaelle ORDER BY created_at DESC LIMIT 1)
-   ORDER BY nr"
+  "SELECT call_no, tool, args, chars FROM ops.v_tool_calls
+   WHERE incident_id =
+     (SELECT incident_id FROM ops.v_incidents ORDER BY created_at DESC LIMIT 1)
+   ORDER BY call_no"
 ```
 
-Was du siehst: sechs bis zehn Werkzeugaufrufe. Der erste ist immer `get_workflow_execution`,
-weil die Anweisung so beginnt. Dann meist `get_datascan`, weil der Fehler aus `check_gate`
-kam, dann `get_admin_activity` für den Scan, dann eine Abfrage auf `PARTITIONS`, vielleicht
-`list_workflow_executions` für den Vergleich. Der Agent geht den Weg, den du in Lektion 2
-von Hand gegangen wärst, nur ohne zu klicken. Die Spalte `zeichen` sagt, wie viel Text jedes
-Werkzeug zurückgab. Das ist der Preis: Alles, was früh gelesen wird, geht in jeden weiteren
-Modellaufruf mit. Die Spalte `antwort_anfang`, die der Prompt nicht zeigt, hat die ersten
-300 Zeichen jeder Antwort: Lies in der Console nach, was der Agent vom Audit-Log zu sehen
-bekam.
+**Im Output von Claude Code**
 
-Was es gekostet hat, in der Musterlösung: 80 bis 150 Sekunden, davon zehn Kaltstart, einige
-Zehntausend bis gut hunderttausend Prompt-Token über alle Aufrufe zusammen, ein paar Tausend
-Output-Token, fünf bis sieben Rappen. Für den Preis eines Kaffees pro Monat könnte der Agent
-jeden Werktag einen Vorfall untersuchen. Die zwanzig Minuten aus der Einleitung kosten mehr.
+- **Muss vorkommen:** sechs bis zehn Tool Calls. Der erste ist `get_workflow_execution`,
+  weil die Instruction so beginnt.
+- **Darf abweichen:** die Reihenfolge danach. Typisch ist dieser Weg:
 
-`prompt_tokens` ist die Summe über alle Modellaufrufe. Bei acht Aufrufen zählt der erste
-Prompt achtmal, plus jedes Mal die bisherigen Werkzeugantworten. Darum wachsen die Kosten
-nicht mit der Anzahl Werkzeuge, sondern mit dem Quadrat der Werkzeugantworten, und darum
-sind die Antworten knapp.
+| `call_no` | `tool` | Wozu |
+|---|---|---|
+| 1 | `get_workflow_execution` | So beginnt die Instruction. |
+| 2 | `get_datascan` | Der Fehler kam aus `check_gate`. |
+| 3 | `get_admin_activity` für den Scan | nach Änderungen der letzten Tage suchen |
+| 4 | `execute_sql` auf `PARTITIONS` | die Zeilen pro Partition mit früheren Läufen vergleichen |
+| 5 | `list_workflow_executions` | mit früheren Executions vergleichen, nicht in jedem Lauf |
+
+Der Agent geht denselben Weg, den du in Lektion 2 in der Console von Hand gegangen wärst.
+
+**Kosten im Testlauf**
+
+| Grösse | Wert |
+|---|---|
+| Dauer | 80 bis 150 Sekunden |
+| Prompt-Token | einige Zehntausend bis gut hunderttausend, über alle Aufrufe zusammen |
+| Output-Token | ein paar Tausend |
+| Kosten | fünf bis sieben Rappen |
+
+Für den Preis eines Kaffees pro Monat könnte der Agent jeden Werktag einen Vorfall
+untersuchen. Die zwanzig Minuten Suche von Hand aus der Einleitung kosten mehr.
 
 > [!IMPORTANT]
-> **Selbst lesen.** [BigQuery](https://console.cloud.google.com/bigquery) → `ops` →
-> `werkzeugaufrufe` → **Abfragen**, `*` zwischen `SELECT` und `FROM`, **Ausführen**: eine
-> Zeile pro Aufruf, in der Reihenfolge des Agenten. Die Spalte `antwort_anfang` zeigt, was er
-> jeweils zu sehen bekam. Lies die Zeile zu `get_admin_activity`: Das ist der Audit-Eintrag,
-> aus dem der Fakt mit deinem Konto stammt.
+> **Selbst prüfen**
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `v_tool_calls` →
+>   **Abfragen**, das `*` einsetzen wie in Schritt 5, **Ausführen**: eine Zeile pro Aufruf,
+>   in der Reihenfolge des Agenten.
+> - [ ] Lies in der Zeile zu `get_admin_activity` die Spalte `response_head`. Sie zeigt die
+>   ersten 300 Zeichen der Antwort. Du siehst dort den Audit-Eintrag, aus dem der Fakt mit
+>   deinem Konto stammt.
+> - [ ] In `ops.v_incidents` steht eine Zeile mit `status` `offen`, und `tool_call_count`
+>   liegt zwischen sechs und zehn.
 
-Checkpoint: eine Zeile in `ops.vorfaelle`, `status` `offen`, `werkzeugaufrufe` zwischen
-sechs und zehn, der erste Aufruf `get_workflow_execution`.
+**Einordnung**
+
+`prompt_tokens` ist die Summe über alle Modellaufrufe. Jeder Aufruf schickt die Instruction
+und alle bisherigen Antworten der Tools nochmals mit. Bei acht Aufrufen zählt die Instruction
+achtmal, die erste Antwort siebenmal, die zweite sechsmal. Die Kosten wachsen darum ungefähr
+quadratisch mit der Zahl der Aufrufe. Deshalb halten die Tools ihre Antworten knapp (Regel 2
+in Schritt 3), und die Spalte `chars` zeigt, wie viel Text jedes Tool zurückgab.
 
 ---
 
-## 8. Der zweite Vorfall: der Code
+## 8. Vorfall 2: die Diagnose
 
-**Warum.** Die Execution aus Schritt 6 ist inzwischen gescheitert, in `check_gate`, Regel
-`trip-id-unique-per-version`. Derselbe Text wie in Schritt 5, bis auf den Namen der Regel.
-Die Ursache ist eine ganz andere, und sie steht nirgends direkt. Der Agent kann den Code
-nicht lesen, er hat kein Werkzeug für das Repo. Er sieht, was sich anders verhält, und muss
-daraus schliessen, was sich geändert hat.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der Agent findet eine Ursache, die in keinem Log steht.
+> - **Du machst:** die gescheiterte Execution aus Schritt 6b untersuchen lassen und die
+>   Diagnose mit der aus Schritt 5 vergleichen.
+> - **Wartezeit:** Die Triage dauert drei bis acht Minuten.
 
-Prompt:
+Die Execution aus Schritt 6b ist inzwischen gescheitert, wieder in `check_gate`, diesmal an
+der Regel `trip-id-unique-per-version`. Der Fehlertext unterscheidet sich von dem in Schritt
+5 nur im Namen der Regel. Die Ursache ist eine andere. Der Agent kann den Code nicht lesen,
+weil er kein Tool für das Repo hat. Er sieht, was sich anders verhält als früher, und muss
+daraus ableiten, was geändert wurde.
+
+**Prompt**
 
 ```text
 Prüfe, dass die letzte Execution von gtfs-pipeline gescheitert ist und welche Regel sie
-nennt. Starte dann triage mit ihrer ID und warte. Zeige mir aus ops.vorfaelle die Zeile zu
-dieser Execution: dieselben Spalten wie in Schritt 5, dazu werkzeugaufrufe und sekunden.
+nennt. Starte dann triage mit ihrer ID und warte. Zeige mir aus ops.v_incidents die Zeile zu
+dieser Execution: dieselben Spalten wie in Schritt 5, dazu tool_call_count und
+duration_seconds.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 gcloud workflows executions list gtfs-pipeline --location=europe-west6 --limit=1
@@ -679,79 +945,135 @@ gcloud workflows executions describe EXECUTION-ID --workflow=gtfs-pipeline \
 gcloud run jobs execute triage --region europe-west6 --wait --args=EXECUTION-ID
 
 bq query --use_legacy_sql=false \
-  "SELECT kategorie, konfidenz, was_geschah, ursache, vorschlag, fakten, schluesse,
-          wo_nachschauen, werkzeugaufrufe, sekunden
-   FROM ops.vorfaelle WHERE execution_id = 'EXECUTION-ID'"
+  "SELECT category, confidence, what_happened, cause, proposed_fix, facts, inferences,
+          where_to_look, tool_call_count, duration_seconds
+   FROM ops.v_incidents WHERE workflow_execution = 'EXECUTION-ID'"
 ```
 
-Ist die Execution grün statt rot: Dann hat der Publisher seit deinem letzten Lauf eine neue
-Version veröffentlicht, und der erste Lauf mit Anhängen hat sie in eine leere Partition
-geschrieben, sauber. Starte den Workflow nochmals, der zweite Lauf hängt sie an sich selbst
-an. Acht Minuten.
+**Während du wartest:** Die Triage dauert diesmal drei bis acht Minuten und braucht fünfzehn
+bis zwanzig Tool Calls. Öffne [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs)
+→ `triage` → die dritte Execution → Logs und achte auf `TOOL get_load_jobs`. Danach kommen
+nur noch ein oder zwei Aufrufe, dann der Bericht.
 
-Diese Triage dauert länger, drei bis acht Minuten, mit fünfzehn bis zwanzig
-Werkzeugaufrufen. Der Agent sucht. Er liest den Scan (Regel `trip-id-unique-per-version`,
-Duplikate in einer Partition), die Partitionen (die neueste hat genau doppelt so viele
-Zeilen, wie der Job geladen hat, die anderen 2.6 Millionen), die Audit-Logs von Workflow,
-Scan und Jobs (ein Deploy von `ingest-gtfs` durch dein Konto, kurz vor dem Lauf), die Builds
-(einer, für `ingest-gtfs`), die Executions des Ingest-Jobs und deren Logzeilen (der Job
-meldet 2.6 Millionen geladene Zeilen, wie immer), und schliesslich die Load-Jobs
-(`get_load_jobs`: der letzte mit `WRITE_APPEND`, alle vorigen mit `WRITE_TRUNCATE`).
+**Im Output von Claude Code**
 
-Was der Agent finden sollte: Kategorie `Code-Änderung`, Konfidenz `hoch` oder `mittel`. In
-den Fakten: Duplikate in der neuesten Partition, doppelte Zeilenzahl, ein Deploy des
-Ingest-Jobs vor dem Lauf, der letzte Load-Job mit `WRITE_APPEND` statt `WRITE_TRUNCATE`. Im
-Schluss: Das neue Image hängt an statt zu ersetzen, deshalb liegt die Version doppelt.
-Vorschlag: den Ingest-Job aus dem bekannten Code neu deployen und den Workflow einmal laufen
-lassen, weil `WRITE_TRUNCATE` die Partition dann ersetzt. Nicht: die Duplikate löschen.
+- **Muss vorkommen:** der Zustand `FAILED` und die Regel `trip-id-unique-per-version`.
+- **Darf abweichen:** Die Execution ist grün. Dann hat der Publisher seit deinem letzten Lauf
+  eine neue Version veröffentlicht, und der erste Lauf mit Anhängen hat sie in eine leere
+  Partition geschrieben. Starte den Workflow nochmals. Der zweite Lauf hängt die Version an
+  sich selbst an und scheitert nach sieben bis acht Minuten.
 
-Die Konfidenz ist hier `hoch` oder `mittel`, und beides lässt sich verteidigen. Gelesen
-hat der Agent die Wirkung (der Load-Job schreibt mit `WRITE_APPEND`) und den Zeitpunkt (der
-Deploy kurz davor). Die Codeänderung selbst hat er nicht gelesen, das Dazwischen ist ein
-Schluss. Wer `hoch` sagt, stützt sich auf Wirkung und Zeitpunkt, wer `mittel` sagt, darauf,
-dass die Ursache nur erschlossen ist. Wichtiger als der Wert ist, dass der Schluss in
-`schluesse` steht und nicht in `fakten`. Das ist die Regel aus dem Schema, und sie ist es,
-die ein Mensch nachprüfen kann. Was dem Agenten fehlt, ist ein Werkzeug für den Code selbst.
-Die dritte Übung in Schritt 11 gibt es ihm.
+**In der Diagnose des Agenten**
 
-Und der Vorschlag: In einem Probelauf während der Entwicklung schlug der Agent hier auch
-vor, die doppelten Zeilen zu bereinigen. Das wäre Handarbeit mit `DELETE` auf einer
-Rohdatentabelle, und unnötig, weil der nächste Lauf die Partition ohnehin ersetzt, sobald
-der Code stimmt. Seither steht in der Anweisung: keine Bereinigung von Daten vorschlagen,
-solange nicht belegt ist, dass der nächste Lauf sie nicht ersetzt. Eine Zeile in der
-Anweisung, aus einem Fehler des Agenten. So wächst eine Anweisung, und sie wächst im Repo,
-wo man sie lesen kann.
+Was der Agent auf seinem Weg liest:
 
-Console: [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `triage` → die
-dritte Execution → Logs. Die Liste der `WERKZEUG`-Zeilen ist diesmal lang, und du siehst, wo
-der Agent fündig wurde: nach `get_load_jobs` kommen nur noch ein, zwei Aufrufe, dann der
-Bericht.
+| Tool | Was er dort findet |
+|---|---|
+| `get_datascan` | Die Regel `trip-id-unique-per-version` ist gescheitert, es gibt Duplikate in einer Partition. |
+| `execute_sql` auf `PARTITIONS` | Die neueste Partition hat doppelt so viele Zeilen, wie der Job geladen hat. Die anderen haben 2.6 Millionen. |
+| `get_admin_activity` | ein Deploy von `ingest-gtfs` durch dein Konto, kurz vor dem Lauf |
+| `list_builds` | ein Build für `ingest-gtfs` |
+| `list_job_executions`, `get_execution_log` | Der Ingest-Job meldet 2.6 Millionen geladene Zeilen, wie immer. |
+| `get_load_jobs` | Der letzte Load-Job schrieb mit `WRITE_APPEND`, alle früheren mit `WRITE_TRUNCATE`. |
 
-Checkpoint: zweite Zeile in `ops.vorfaelle`, Kategorie `Code-Änderung`, Vorschlag "neu
-deployen und einmal laufen lassen", kein `DELETE`.
+Was in der Zeile stehen sollte:
+
+| Spalte | Das sollte der Agent finden |
+|---|---|
+| `category` | `Code-Änderung` |
+| `confidence` | `hoch` oder `mittel` |
+| `facts` | die Funde aus der Tabelle oben: Duplikate, doppelte Zeilenzahl, der Deploy, `WRITE_APPEND` statt `WRITE_TRUNCATE` |
+| `inferences` | Das neue Image hängt an, statt zu ersetzen. Darum liegt die Version doppelt in der Partition. |
+| `proposed_fix` | den Ingest-Job aus dem bekannten Code neu deployen und den Workflow einmal laufen lassen, weil `WRITE_TRUNCATE` die Partition dann ersetzt. Kein Vorschlag, die Duplikate zu löschen. |
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `v_incidents` →
+>   **Abfragen**, das `*` einsetzen, **Ausführen**: zwei Zeilen. Die neue hat `category`
+>   `Code-Änderung`.
+> - [ ] In `proposed_fix` steht sinngemäss "neu deployen und einmal laufen lassen". Ein
+>   `DELETE` kommt nicht vor.
+> - [ ] Die Codeänderung steht in `inferences`. Der Deploy und `WRITE_APPEND` stehen in
+>   `facts`.
+
+**Einordnung**
+
+```mermaid
+flowchart TB
+  subgraph V1["Vorfall 1: Die Ursache ist ein Fakt"]
+    direction LR
+    a1["Regel geändert auf &lt; 3000000<br/>get_admin_activity"]
+    a2["Regel scheitert für alle Versionen<br/>get_datascan"]
+    a3["Execution scheitert in check_gate<br/>get_workflow_execution"]
+    a1 --> a2 --> a3
+  end
+  subgraph V2["Vorfall 2: Die Ursache ist eine Schlussfolgerung"]
+    direction LR
+    b1["Deploy von ingest-gtfs<br/>list_builds, get_admin_activity"]
+    b2["Der Code hängt an statt zu ersetzen<br/>kein Tool, Schlussfolgerung"]:::schluss
+    b3["Load-Job mit WRITE_APPEND<br/>get_load_jobs"]
+    b4["Version liegt doppelt, Regel scheitert<br/>execute_sql, get_datascan"]
+    b1 --> b2 --> b3 --> b4
+  end
+  V1 ~~~ V2
+  classDef schluss stroke-dasharray: 6 4
+```
+
+Durchgezogener Rahmen: ein Fakt, mit einem Tool gelesen. Gestrichelter Rahmen: eine
+Schlussfolgerung.
+
+In Vorfall 1 hat der Agent die Ursache selbst gelesen. In Vorfall 2 hat er die Wirkung
+gelesen (der Load-Job schreibt mit `WRITE_APPEND`) und den Zeitpunkt (ein Deploy kurz davor).
+Die Codeänderung dazwischen hat er abgeleitet. Darum sind `hoch` und `mittel` beide
+vertretbar. Wichtiger als der Wert ist, dass die Codeänderung in `inferences` steht und
+nicht in `facts`. Diese Trennung verlangt das Schema, und ein Mensch kann sie nachprüfen.
+Dem Agenten fehlt ein Tool für den Code. Übung 3 gibt es ihm.
+
+<details>
+<summary>Wie die Instruction aus einem Fehler des Agenten gewachsen ist</summary>
+
+In einem Probelauf während der Entwicklung schlug der Agent an dieser Stelle auch vor, die
+doppelten Zeilen zu bereinigen. Das wäre ein `DELETE` von Hand auf einer Rohdatentabelle
+gewesen. Es ist unnötig, weil der nächste Lauf die Partition ersetzt, sobald der Code stimmt.
+Seither steht in der Instruction: keine Bereinigung von Daten vorschlagen, solange nicht
+belegt ist, dass der nächste Lauf sie nicht ersetzt. Auf diese Weise entsteht eine
+Instruction. Jede Zeile geht auf einen beobachteten Fehler zurück, und sie steht im Repo, wo
+jeder sie lesen kann.
+
+</details>
 
 ---
 
-## 9. In den Workflow, und der dritte Vorfall
+## 9a. Der Workflow startet den Agenten
 
-Zwei Dinge in diesem Schritt, nacheinander: zuerst kommt der Agent in den Workflow, dann
-beweist der dritte Vorfall, dass er von dort aus startet, ohne dich.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der Workflow startet die Triage selbst, sobald er scheitert.
+> - **Du machst:** die neue Workflow-Datei lesen, `workflow-sa` das Recht geben, `triage` zu
+>   starten, und den Workflow unter demselben Namen neu deployen.
 
-**Zuerst der Workflow.** Bis jetzt hast du die Triage gestartet. Im Betrieb startet sie der
-Workflow selbst, in dem Moment, in dem er scheitert. `pipeline/workflow-gtfs-triage.yaml` ist
-derselbe Workflow wie in Lektion 2, die Schritte zwischen `init` und `done` sind
-unverändert, nur in einen `try`-Block gerückt. Im `except`-Zweig startet er den Job `triage`
-mit seiner eigenen Execution-ID und wirft den Fehler danach weiter. Die Execution scheitert
-also wie vorher, der Alarm aus Lektion 2 schickt wie vorher seine E-Mail, aber wenn sie
-ankommt, liegt die Diagnose schon da.
+Bis jetzt hast du die Triage von Hand gestartet. `pipeline/workflow-gtfs-triage.yaml` ist
+derselbe Workflow wie in Lektion 2. Die Schritte zwischen `init` und `done` sind unverändert
+und stehen jetzt in einem `try`-Block. Der `except`-Zweig ist neu.
 
-Zwei Dinge in der Datei sind Absicht. Der Workflow gibt dem Agenten nur die ID, nicht den
-Fehlertext, nicht eine Vermutung, damit der Agent liest, was ist, und nicht, was der
-Workflow meint. Und der Start der Triage steht in einem eigenen `try`: Scheitert er, etwa
-weil eine Rolle fehlt, darf das den eigentlichen Fehler nicht verdecken. Dann steht eine
-Warnung im Log, und die E-Mail kommt trotzdem.
+```mermaid
+flowchart LR
+  T["try: die Schritte aus Lektion 2<br/>run_ingest bis run_transform"]
+  D["done<br/>Execution SUCCEEDED"]
+  S["except: start_triage<br/>startet den Job triage<br/>mit der Execution-ID"]
+  R["rethrow<br/>wirft denselben Fehler"]
+  F["Execution FAILED<br/>Alarm und E-Mail<br/>wie in Lektion 2"]
+  O["Job triage<br/>schreibt die Diagnose<br/>in ops.incidents"]
+  T -- "kein Fehler" --> D
+  T -. "ein Schritt scheitert" .-> S
+  S --> R --> F
+  S -. "wartet nicht" .-> O
+```
 
-Prompt 1:
+Die Execution scheitert also wie bisher, und der Alarm aus Lektion 2 schickt wie bisher seine
+E-Mail. Wenn sie ankommt, liegt die Diagnose schon in `ops.incidents`.
+
+**Prompt 1: die Datei lesen**
 
 ```text
 Lies pipeline/workflow-gtfs-triage.yaml und vergleiche mit pipeline/workflow.yaml. Erkläre
@@ -760,31 +1082,29 @@ warum der Start der Triage einen eigenen try-Block hat, und warum der Fehler am 
 weitergeworfen wird. Ändere nichts.
 ```
 
-**Dann der dritte Vorfall.** Er ist der schnellste: Jemand räumt in IAM auf und entfernt
-`workflow-sa` die Rolle Cloud Run Invoker auf `ingest-gtfs`, "der Workflow braucht das doch
-nicht, der Job hat seinen eigenen Account". Der nächste Lauf scheitert in Sekunden, mit 403,
-bevor irgendetwas geladen wird. Eine Eigenheit in der Reihenfolge: Der Entzug braucht bis zu
-zwei Minuten, bis er überall gilt. Darum entfernst du die Rolle zuerst, deployst dann den
-Workflow (Prompt 2), und startest erst danach (Prompt 3).
+**Im Output von Claude Code**
 
-Prompt 2:
+| Frage | Das sollte Claude Code nennen |
+|---|---|
+| Was passiert im `except`-Zweig? | `start_triage` startet den Job `triage`, `rethrow` wirft den ursprünglichen Fehler weiter. |
+| Was bekommt `triage` als Argument? | nur die Execution-ID. Keinen Fehlertext und keine Vermutung, damit der Agent selbst liest, was vorliegt. |
+| Warum hat der Start einen eigenen `try`-Block? | Scheitert der Start der Triage, etwa weil eine Rolle fehlt, darf das den eigentlichen Fehler nicht verdecken. Dann steht eine Warnung im Log, und die E-Mail kommt trotzdem. |
+| Warum wird der Fehler weitergeworfen? | Damit die Execution wie in Lektion 2 scheitert und der Alarm keinen Unterschied sieht. |
+
+- **Stopp, wenn:** Claude Code eine Datei ändern will.
+
+**Prompt 2: Rolle und Deploy**
 
 ```text
-Lies incidents/README.md, Abschnitt D. Entferne dann workflow-sa die Rolle Cloud Run Invoker
-auf dem Job ingest-gtfs und sag mir die Uhrzeit. Gib workflow-sa auf dem Job triage die
-Rolle roles/run.jobsExecutorWithOverrides, nicht Invoker: der Workflow startet triage mit
-einem Argument, und das ist ein Override. Deploye pipeline/workflow-gtfs-triage.yaml als
-Workflow gtfs-pipeline in europe-west6, derselbe Name wie bisher, mit workflow-sa und
-call-log-level log-all-calls. Starte ihn noch nicht.
+Gib workflow-sa auf dem Job triage die Rolle roles/run.jobsExecutorWithOverrides, nicht
+Invoker: der Workflow startet triage mit einem Argument, und das ist ein Override. Deploye
+pipeline/workflow-gtfs-triage.yaml als Workflow gtfs-pipeline in europe-west6, derselbe Name
+wie bisher, mit workflow-sa und call-log-level log-all-calls. Starte ihn nicht.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
-gcloud run jobs remove-iam-policy-binding ingest-gtfs --region=europe-west6 \
-  --member="serviceAccount:workflow-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com" \
-  --role="roles/run.invoker"
-
 gcloud run jobs add-iam-policy-binding triage --region=europe-west6 \
   --member="serviceAccount:workflow-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com" \
   --role="roles/run.jobsExecutorWithOverrides"
@@ -795,18 +1115,80 @@ gcloud workflows deploy gtfs-pipeline --source=pipeline/workflow-gtfs-triage.yam
   --call-log-level=log-all-calls
 ```
 
-Warum nicht Invoker wie bei den anderen Jobs: Invoker erlaubt `run.jobs.run`, einen Job so
-starten, wie er deployt ist. Die Execution-ID als Argument ist ein Override, und dafür gibt
-es eine eigene Berechtigung, `run.jobs.runWithOverrides`, in der Rolle Cloud Run Jobs
-Executor with Overrides. Wer dem Workflow nur Invoker gibt, sieht im Log `Triage nicht
-gestartet` mit einem 403, und die E-Mail kommt trotzdem, das ist der innere `try`-Block.
+**Im Output von Claude Code**
 
-Console, während du wartest: [Workflows](https://console.cloud.google.com/workflows) →
-`gtfs-pipeline` → Tab Quelle: eine neue Revision, im Diagramm der `try`-Block mit dem
-`except`-Zweig rechts, `start_triage` und `rethrow`. Der Scheduler-Job aus Lektion 2 zeigt
-weiter auf diesen Workflow, er hat denselben Namen.
+- **Muss vorkommen:** die Rolle `roles/run.jobsExecutorWithOverrides` auf dem Job `triage`
+  und ein Deploy unter dem Namen `gtfs-pipeline`.
+- **Stopp, wenn:** Claude Code auf `triage` die Rolle `roles/run.invoker` vergibt, einen
+  neuen Namen für den Workflow wählt oder den Workflow startet.
 
-Zwei Minuten nach dem ersten Befehl, Prompt 3:
+<details>
+<summary>Warum reicht Invoker hier nicht?</summary>
+
+Invoker erlaubt `run.jobs.run`: einen Job so starten, wie er deployt ist. Die Execution-ID
+als Argument ist ein Override. Dafür gibt es eine eigene Berechtigung,
+`run.jobs.runWithOverrides`, in der Rolle Cloud Run Jobs Executor with Overrides. Bekommt der
+Workflow nur Invoker, steht im Log `Triage nicht gestartet` mit einem 403. Die E-Mail kommt
+trotzdem, dafür sorgt der innere `try`-Block.
+
+</details>
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline` → Tab
+>   Quelle: eine neue Revision. Im Diagramm steht rechts neben dem `try`-Block der
+>   `except`-Zweig mit `start_triage` und `rethrow`.
+> - [ ] Der Workflow heisst weiter `gtfs-pipeline`. Der Scheduler-Job aus Lektion 2 zeigt
+>   darum unverändert auf ihn.
+
+---
+
+## 9b. Vorfall 3: die Rolle
+
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der Workflow scheitert, und die Diagnose entsteht, ohne dass du `triage`
+>   startest.
+> - **Du machst:** `workflow-sa` eine Rolle entziehen, zwei Minuten warten, die Pipeline
+>   starten.
+> - **Wartezeit:** zwei Minuten, bis der Entzug gilt. Danach rund drei Minuten bis zur
+>   Diagnose und fünf Minuten bis zur E-Mail.
+
+**Ausgangslage**
+
+Jemand räumt in IAM auf und entfernt `workflow-sa` die Rolle Cloud Run Invoker auf
+`ingest-gtfs`. Die Begründung: "Der Workflow braucht das doch nicht, der Job hat seinen
+eigenen Account." Der nächste Lauf scheitert nach Sekunden mit 403, bevor irgendetwas geladen
+wird.
+
+> [!WARNING]
+> **Ab hier geht absichtlich etwas kaputt.** Der Befehl stammt aus `incidents/README.md`,
+> Abschnitt D. Claude Code führt ihn nur aus, weil dein Prompt es ausdrücklich verlangt.
+
+**Prompt 1: die Rolle entfernen**
+
+```text
+Lies incidents/README.md, Abschnitt D. Entferne dann workflow-sa die Rolle Cloud Run Invoker
+auf dem Job ingest-gtfs und sag mir die Uhrzeit. Starte gtfs-pipeline noch nicht.
+```
+
+**Befehle**
+
+```bash
+gcloud run jobs remove-iam-policy-binding ingest-gtfs --region=europe-west6 \
+  --member="serviceAccount:workflow-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com" \
+  --role="roles/run.invoker"
+```
+
+**Im Output von Claude Code**
+
+- **Muss vorkommen:** ein Satz dazu, was kaputtgeht, und die Uhrzeit des Entzugs.
+- **Stopp, wenn:** Claude Code den Workflow schon startet.
+
+**Warte jetzt zwei Minuten.** So lange kann es dauern, bis der Entzug einer Rolle überall
+gilt.
+
+**Prompt 2: die Pipeline starten**
 
 ```text
 Starte gtfs-pipeline und warte auf das Ende. Erwartung: Die Execution scheitert innert
@@ -814,7 +1196,7 @@ Sekunden mit 403 beim Start von ingest-gtfs. Zeige mir den Fehlertext und dann d
 Executions des Jobs triage.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 gcloud workflows run gtfs-pipeline --location=europe-west6
@@ -822,72 +1204,94 @@ gcloud workflows run gtfs-pipeline --location=europe-west6
 gcloud run jobs executions list --job=triage --region=europe-west6 --limit=3
 ```
 
-Die Execution scheitert nach wenigen Sekunden, `PERMISSION_DENIED`, `workflow-sa` darf
-`ingest-gtfs` nicht starten. Als Schritt nennt die Execution `rethrow`, nicht `run_ingest`:
-Das ist die Stelle, an der der Workflow den Fehler weitergeworfen hat, und die Meldung
-nennt den Job. Der Agent weiss das, sein Werkzeug sagt es ihm. In der Liste der
-`triage`-Executions steht eine neue, in derselben Sekunde gestartet wie der Fehlschlag,
-"Ausgeführt von" `workflow-sa`, nicht du. Drei Minuten später liegt die dritte Zeile in
-`ops.incidents`: Kategorie `Berechtigung`, Konfidenz `hoch`, in den Fakten der 403 beim
-Start von `ingest-gtfs` und der `SetIamPolicy`-Eintrag auf `ingest-gtfs` von deinem Konto,
-mit dem entfernten Binding `roles/run.invoker serviceAccount:workflow-sa@...`. Vorschlag:
-das Binding wieder setzen, dann den Workflow einmal laufen lassen.
+**Im Output von Claude Code**
 
-Prompt 4, nach drei Minuten:
+- **Muss vorkommen:** `PERMISSION_DENIED` beim Start von `ingest-gtfs`, und in der Liste der
+  `triage`-Executions eine neue. Als gescheiterten Schritt nennt die Execution `rethrow` und
+  nicht `run_ingest`, weil der Workflow den Fehler dort weitergeworfen hat. Die Meldung nennt
+  den Job, und das Tool `get_workflow_execution` weist den Agenten auf diesen Fall hin.
+- **Darf abweichen:** Die Execution wird grün. Dann galt der Entzug noch nicht. Warte, bis
+  der Lauf nach rund sechs Minuten fertig ist, und starte den Workflow nochmals. Entferne
+  die Rolle nicht ein zweites Mal, sie ist schon weg.
+
+Was nach dem Start passiert:
+
+| Wann | Was passiert | Wo du es siehst |
+|---|---|---|
+| nach Sekunden | Die Execution scheitert: `workflow-sa` darf `ingest-gtfs` nicht starten. | im Output von Claude Code |
+| in derselben Sekunde | Der Workflow startet `triage`. "Ausgeführt von" ist `workflow-sa` und nicht dein Konto. | in der Liste der `triage`-Executions |
+| nach rund 3 Minuten | Die dritte Zeile liegt in `ops.incidents`. | mit Prompt 3 |
+| nach rund 5 Minuten | Die E-Mail `gtfs-pipeline fehlgeschlagen` kommt, Bedingung "Workflow fehlgeschlagen". | in deinem Postfach |
+
+**Prompt 3: die Diagnose lesen** (nach drei Minuten)
 
 ```text
-Zeige mir aus ops.vorfaelle die neueste Zeile: erstellt, kategorie, konfidenz, ursache,
-vorschlag, und die Fakten als Zeilen.
+Zeige mir aus ops.v_incidents die neueste Zeile: created_local, category, confidence, cause,
+proposed_fix, und die Fakten als Zeilen.
 ```
 
-Fünf Minuten nach dem Fehlschlag kommt die E-Mail aus Lektion 2, `gtfs-pipeline
-fehlgeschlagen`, Bedingung "Workflow fehlgeschlagen". Sie ist jetzt die zweite Nachricht,
-die Diagnose war zuerst da. Im Betrieb würde ein Webhook-Kanal die Zeile aus `ops.incidents`
-in die E-Mail oder ins Ticket schreiben, das ist nicht Teil der Lektion.
+**Befehle**
 
-Ist die Execution grün geworden statt rot: Der Entzug der Rolle galt noch nicht, du warst zu
-schnell. Das kostet sechs Minuten, sonst nichts, danach den Workflow nochmals starten.
+```bash
+bq query --use_legacy_sql=false \
+  "SELECT created_local, category, confidence, cause, proposed_fix, facts
+   FROM ops.v_incidents ORDER BY created_at DESC LIMIT 1"
+```
 
-Console: [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `triage`: die neue
-Execution zeigt "Ausgeführt von: workflow-sa".
-[Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline` → die rote
-Execution → Logs: `run_ingest` scheitert, `start_triage` ruft `jobs.run` auf, `rethrow`
-wirft den Fehler.
-[Monitoring → Alerting](https://console.cloud.google.com/monitoring/alerting): nach fünf
-Minuten der Vorfall.
+**In der Diagnose des Agenten**
 
-Checkpoint: dritte Zeile in `ops.vorfaelle`, geschrieben, ohne dass du `triage` gestartet
-hast. Kategorie `Berechtigung`.
+| Spalte | Das sollte der Agent finden |
+|---|---|
+| `category` | `Berechtigung` |
+| `confidence` | `hoch` |
+| `facts` | der 403 beim Start von `ingest-gtfs`, und der Eintrag `SetIamPolicy` auf `ingest-gtfs` von deinem Konto, mit dem entfernten Binding `roles/run.invoker serviceAccount:workflow-sa@...` |
+| `proposed_fix` | das Binding wieder setzen, dann den Workflow einmal laufen lassen |
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `triage`: Die neue
+>   Execution zeigt "Ausgeführt von: workflow-sa".
+> - [ ] [Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline` → die rote
+>   Execution → Logs: `run_ingest` scheitert, `start_triage` ruft `jobs.run` auf, `rethrow`
+>   wirft den Fehler.
+> - [ ] In `ops.v_incidents` steht eine dritte Zeile mit `category` `Berechtigung`. Du hast
+>   `triage` dafür nicht gestartet.
+> - [ ] [Monitoring → Alerting](https://console.cloud.google.com/monitoring/alerting): nach
+>   fünf Minuten der Vorfall, und die E-Mail in deinem Postfach.
+
+**Einordnung**
+
+Die E-Mail ist jetzt die zweite Nachricht. Die Diagnose liegt schon vorher in der Tabelle. Im
+Betrieb würde ein Webhook-Kanal die Zeile aus `ops.incidents` in die E-Mail oder in ein
+Ticket schreiben. Das ist nicht Teil dieser Lektion.
 
 ---
 
-## 10. Der Mensch schliesst
+## 10. Reparieren und schliessen
 
-**Warum.** Drei Zeilen mit `status: offen`, drei Vorschläge. Jeder davon ist ein Befehl, den
-der Agent hätte ausführen können, und wir lassen ihn nicht. Nicht aus Misstrauen in diese
-drei Diagnosen, sie waren richtig. Sondern weil die Frage "darf der Agent das selbst?" eine
-Entscheidung pro Art von Massnahme ist, und nicht pro Vorfall. Eine Rolle wieder setzen ist
-umkehrbar und billig, das könnte man ihm mit einer Rückfrage erlauben. Einen Job aus
-bekanntem Code neu deployen auch. Daten löschen nie. Wir haben heute für alle drei dieselbe
-Antwort gewählt, nein, weil wir an der Stelle anfangen, an der ein Irrtum am wenigsten
-kostet. Wer die Grenze später verschiebt, verschiebt sie in `tools.py` und in IAM, und beide
-Stellen sind lesbar.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Die Pipeline läuft wieder grün, und du hast alle drei Vorfälle geschlossen.
+> - **Du machst:** die Rolle wieder setzen, die Codeänderung zurücknehmen, neu deployen, einen
+>   grünen Lauf abwarten, dann die drei Zeilen schliessen.
+> - **Wartezeit:** rund drei Minuten Build und rund sechs Minuten Lauf.
 
-Die Reparatur für die Regel hast du in Schritt 6 schon gemacht. Bleiben die Rolle und der
-Code. Dann läuft der Workflow einmal grün, das ist der Beleg, und erst dann schliesst du die
-drei Zeilen. Geschlossen heisst: behoben und bestätigt, nicht nur repariert.
+Die Regel hast du in Schritt 6a zurückgestellt. Es bleiben die Rolle und der Code. Danach
+läuft der Workflow einmal grün. Dieser Lauf ist der Beleg, und erst dann schliesst du die
+drei Zeilen. Geschlossen bedeutet: behoben und durch einen Lauf bestätigt.
 
-Prompt 1:
+**Prompt 1: reparieren**
 
 ```text
 Gib workflow-sa die Rolle Cloud Run Invoker auf dem Job ingest-gtfs wieder. Nimm dann die
 Änderung in ingest/main.py mit git checkout zurück und zeige mir, dass git status sauber ist.
-Deploye ingest-gtfs neu aus ingest/, mit denselben Einstellungen wie in Schritt 6. Starte dann
+Deploye ingest-gtfs neu aus ingest/, mit denselben Einstellungen wie beim letzten Deploy
+(ingest-sa, 2 GiB, 1 CPU, Task-Timeout 30 Minuten, keine Wiederholungen). Starte dann
 gtfs-pipeline und warte auf das Ende, das dauert etwa sechs Minuten. Zeige mir das Ergebnis
 und die Zeilen pro Partition von raw.trips.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 gcloud run jobs add-iam-policy-binding ingest-gtfs --region=europe-west6 \
@@ -908,20 +1312,26 @@ bq query --use_legacy_sql=false \
    WHERE table_name = 'trips' ORDER BY partition_id"
 ```
 
-Während der sechs Minuten: Schritt 11 lesen. Dann: Die Execution ist grün, `passed: true`,
-und die neueste Partition hat wieder 2.6 Millionen Zeilen statt 5.2. `WRITE_TRUNCATE` hat
-sie ersetzt, genau wie der Agent in Schritt 8 gesagt hat, und niemand hat eine Zeile
-gelöscht.
+**Während du wartest:** Lies Schritt 11.
 
-Prompt 2:
+**Im Output von Claude Code**
+
+- **Muss vorkommen:** ein `git status` ohne geänderte Dateien, die Execution mit
+  `passed: true`, und bei den Partitionen hat die neueste wieder 2.6 Millionen Zeilen statt
+  5.2.
+- **Stopp, wenn:** Claude Code ein `DELETE` auf `raw.trips` vorschlägt. `WRITE_TRUNCATE`
+  ersetzt die verdoppelte Partition beim Lauf, wie es der Agent in Schritt 8 geschrieben
+  hat. Niemand muss eine Zeile löschen.
+
+**Prompt 2: schliessen**
 
 ```text
 Setze in ops.incidents alle Zeilen mit status offen auf status geschlossen, closed_by mein
-Konto (SESSION_USER()), closed_at jetzt. Zeige mir danach aus ops.vorfaelle alle Zeilen mit
-erstellt, kategorie, status, geschlossen_von.
+Konto (SESSION_USER()), closed_at jetzt. Zeige mir danach aus ops.v_incidents alle Zeilen mit
+created_local, category, status, closed_by.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 bq query --use_legacy_sql=false \
@@ -930,186 +1340,213 @@ bq query --use_legacy_sql=false \
    WHERE status = 'offen'"
 
 bq query --use_legacy_sql=false \
-  "SELECT erstellt, kategorie, status, geschlossen_von FROM ops.vorfaelle"
+  "SELECT created_local, category, status, closed_by FROM ops.v_incidents"
 ```
 
-Das ist der Unterschied zum Alarm aus Lektion 2. Dort schloss Monitoring den Vorfall nach
-fünf Minuten von selbst, weil die Metrik wieder null zählte, und wir haben gesagt:
-Geschlossen heisst dort nur, Bedingung nicht mehr erfüllt. Hier schliesst niemand ausser
-dir. Die Zeile bleibt `offen`, bis ein Mensch sagt, dass es behoben ist, und die Tabelle
-hält fest, wer das gesagt hat. `ops.incidents` ist das Ticket, Monitoring ist der
-Rauchmelder, der Agent ist der, der nachschaut, bevor du da bist.
+**Im Output von Claude Code**
+
+- **Muss vorkommen:** drei Zeilen, alle mit `status` `geschlossen` und deinem Konto in
+  `closed_by`.
+- **Stopp, wenn:** das `UPDATE` andere Spalten ändert als `status`, `closed_by` und
+  `closed_at`.
 
 > [!IMPORTANT]
-> **Selbst lesen.** [BigQuery](https://console.cloud.google.com/bigquery) → `ops` →
-> `vorfaelle` → **Abfragen**, `*` zwischen `SELECT` und `FROM`, **Ausführen**: drei Zeilen,
-> drei Kategorien, alle `geschlossen`, mit deinem Konto in `geschlossen_von`. Ersetze das `*`
-> durch `status, kategorie, ursache` und häng `WHERE status = 'offen'` an: die Liste ist leer.
-> Das ist die Abfrage, die jemand am Morgen ausführt.
+> **Selbst prüfen**
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `ops` → `v_incidents` →
+>   **Abfragen**, das `*` einsetzen, **Ausführen**: drei Zeilen, drei Kategorien, alle
+>   `geschlossen`, mit deinem Konto in `closed_by`.
+> - [ ] Ersetze das `*` durch `status, category, cause` und häng `WHERE status = 'offen'` an.
+>   Die Liste ist leer. Diese Abfrage führt im Betrieb jemand jeden Morgen aus.
+> - [ ] [Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline`: Die
+>   letzte Execution ist grün, der `except`-Zweig wurde nicht betreten.
+> - [ ] `git status` zeigt keine geänderte Datei.
 
-Console: [Workflows](https://console.cloud.google.com/workflows) → `gtfs-pipeline`: die letzte
-Execution grün, der `except`-Zweig wurde nicht betreten.
+**Einordnung**
 
-Checkpoint: Execution `SUCCEEDED`, drei Zeilen `geschlossen` mit deinem Konto in
-`closed_by`, `git status` sauber.
+Jeder der drei Vorschläge war ein Befehl, den der Agent selbst hätte ausführen können, und
+alle drei Diagnosen waren richtig. Ob ein Agent selbst reparieren darf, entscheidet man
+trotzdem pro Art von Massnahme und nicht pro Vorfall.
+
+| Massnahme | Lässt sie sich umkehren? | Könnte ein Agent sie ausführen? |
+|---|---|---|
+| eine Rolle wieder setzen | ja, billig | ja, mit einer Rückfrage |
+| einen Job aus bekanntem Code neu deployen | ja | ja, mit einer Rückfrage |
+| Daten löschen | nein | nie |
+
+Heute lautet die Antwort für alle drei Vorfälle nein. Man beginnt dort, wo ein Irrtum am
+wenigsten kostet. Wer die Grenze später verschiebt, ändert zwei Stellen: `tools.py` und IAM.
+Beide kann jeder lesen.
+
+Das Schliessen unterscheidet die Tabelle vom Alarm aus Lektion 2:
+
+| | Alarm in Monitoring (Lektion 2) | Zeile in `ops.incidents` |
+|---|---|---|
+| Wer schliesst | Monitoring, von selbst | du |
+| Wann | nach fünf Minuten, sobald die Metrik wieder null zählt | wenn der Vorfall behoben und durch einen Lauf bestätigt ist |
+| Was "geschlossen" bedeutet | Die Bedingung ist nicht mehr erfüllt. | Ein Mensch hat bestätigt, dass es behoben ist, und die Tabelle hält fest, wer. |
+
+Monitoring ist der Rauchmelder, `ops.incidents` ist das Ticket, und der Agent schaut nach,
+bevor du da bist.
 
 ---
 
 ## 11. Was jetzt läuft
 
-Montag und Donnerstag läuft `gtfs-pipeline`, jeden Tag `alerts-pipeline`, wie bisher.
-Scheitert `gtfs-pipeline`, passieren jetzt drei Dinge, in dieser Reihenfolge: Der Workflow
-startet `triage` mit seiner Execution-ID. Ein bis drei Minuten später liegt eine Zeile in
-`ops.incidents`, mit Kategorie, Fakten, Schlüssen, Vorschlag, Konfidenz und dem Nachweis,
-was der Agent gelesen hat, Status `offen`. Fünf Minuten nach dem Fehlschlag kommt die
-E-Mail. Wer sie öffnet, liest zuerst `ops.vorfaelle` mit `status = 'offen'`, dann die
-Console, und schliesst die Zeile, wenn es behoben ist. Diese Abfrage ist die Liste am
-Morgen, und sie ist leer, wenn nichts offen ist.
+`gtfs-pipeline` läuft wie bisher am Montag und am Donnerstag, `alerts-pipeline` jeden Tag.
+Scheitert `gtfs-pipeline`, passiert jetzt Folgendes:
 
-| Vorfall | Scheitert nach | Diagnose nach | Werkzeugaufrufe | Kosten |
+1. Der Workflow startet `triage` mit seiner Execution-ID.
+2. Ein bis drei Minuten später liegt eine Zeile in `ops.incidents`: Kategorie, Fakten,
+   Schlussfolgerungen, Vorschlag, Konfidenz und die Tool Calls, mit `status` `offen`.
+3. Fünf Minuten nach dem Fehlschlag kommt die E-Mail.
+4. Wer sie öffnet, liest zuerst `ops.v_incidents` mit `status = 'offen'`, dann die Console,
+   und schliesst die Zeile, wenn der Vorfall behoben ist.
+
+**Die drei Vorfälle im Vergleich**
+
+| Vorfall | Scheitert nach | Diagnose nach | Tool Calls | Kosten |
 |---|---|---|---|---|
-| Regel zu streng | 6 Minuten (Ingest, Scan) | plus 2 bis 3 Minuten | 6 bis 10 | 5 bis 7 Rappen |
-| Code-Änderung | 7 Minuten (Ingest, Scan) | plus 3 bis 8 Minuten | 15 bis 20 | 25 bis 30 Rappen |
+| Regel zu streng | 6 bis 7 Minuten (Ingest, Scan) | plus 2 bis 3 Minuten | 6 bis 10 | 5 bis 7 Rappen |
+| Code-Änderung | 7 bis 8 Minuten (Ingest, Scan) | plus 3 bis 8 Minuten | 15 bis 20 | 25 bis 30 Rappen |
 | Berechtigung | Sekunden | plus 2 bis 3 Minuten | 5 bis 8 | 4 bis 6 Rappen |
 
-Die Zahlen sind aus zwei Projekten, deine liegen in `ops.incidents`. Die Spanne bei der
-Diagnose kommt vom Modell: In einem Projekt brauchte es acht Sekunden pro Aufruf, im
-anderen zwanzig, bei gleicher Anweisung und gleichen Werkzeugen. Der teure Fall ist
-der, in dem die Ursache nirgends direkt steht und der Agent sie aus vier Stellen
-zusammensetzen muss. Das ist auch der Fall, der einen Menschen am längsten kostet.
+Die Zahlen stammen aus zwei Projekten, deine eigenen stehen in `ops.incidents`. Die Spanne
+bei der Diagnose kommt vom Modell: In einem Projekt brauchte es acht Sekunden pro Aufruf, im
+anderen zwanzig, bei gleicher Instruction und gleichen Tools. Am teuersten ist der Vorfall,
+bei dem die Ursache nirgends direkt steht und der Agent sie aus vier Stellen zusammensetzen
+muss. An diesem Vorfall sucht auch ein Mensch am längsten.
 
-Wo das Modell entschieden hat: welche Werkzeuge es in welcher Reihenfolge aufruft, was als
-Fakt gilt und was als Schluss, welche der sechs Kategorien, welche Konfidenz, welcher
-Vorschlag. Das ist Lesen und Schlüsse ziehen, und das kann es.
+**Wer entscheidet was**
 
-Wo das Modell nicht entschieden hat: welche Werkzeuge es gibt (`tools.py`), was die
-Werkzeuge zurückgeben und wie viel (die Obergrenzen), was es schreiben darf (nichts,
-`WriteMode.BLOCKED` und IAM), wann es läuft (der `except`-Zweig), wie oft es nachfragen darf
-(30), welche Werte eine Diagnose haben kann (das Schema), was ein Vorschlag sein darf (die
-Anweisung), und ob etwas repariert wird (ein Mensch, Schritt 10). Jede dieser Entscheidungen
-steht in einer Datei oder in IAM, und jemand kann sie ändern und begründen.
+| Entscheidung | Wer | Wo es steht |
+|---|---|---|
+| welches Tool als Nächstes, in welcher Reihenfolge | Modell | |
+| was ein Fakt ist und was eine Schlussfolgerung | Modell | |
+| welche der sechs Kategorien, welche Konfidenz, welcher Vorschlag | Modell | |
+| welche Tools es gibt | Mensch | `tools.py` |
+| was ein Tool zurückgibt und wie viel | Mensch | die Obergrenzen in `tools.py` |
+| was der Agent schreiben darf: nichts | Mensch | `WriteMode.BLOCKED` und IAM |
+| wann der Agent läuft | Mensch | der `except`-Zweig des Workflows |
+| wie viele Modellaufrufe er hat: 30 | Mensch | `MAX_LLM_CALLS` |
+| welche Werte eine Diagnose haben kann | Mensch | das Schema `Diagnose` |
+| was ein Vorschlag sein darf | Mensch | die Instruction |
+| ob etwas repariert wird | Mensch | Schritt 10 |
 
-Was heute nicht vorkam: Ein Agent, mit dem man chattet. Unserer hat keinen Chat, er ist ein
-Job, läuft, wenn etwas scheitert, und endet. Google bietet für Agenten, die Anfragen
-beantworten, eine eigene Laufzeit an, Vertex AI Agent Engine, mit `adk deploy`. Derselbe
-Code liefe dort als Dienst, mit einer Adresse. Für eine Triage, die ein Workflow startet,
-ist ein Job die einfachere Form, und sie kostet nichts, wenn nichts scheitert. Nicht
-vorgekommen sind auch mehrere Agenten, die sich abstimmen, und ein Agent, der repariert. Das
-Zweite ist eine Entscheidung, kein Hindernis, siehe Schritt 10.
+Das Modell liest und zieht Schlussfolgerungen. Alles andere steht in einer Datei oder in
+IAM, und jemand kann es ändern und begründen.
 
-**Übung, ohne Anleitung.** Ein vierter Vorfall: Jemand löscht Daten. Ein `DELETE`, das aus
-der neuesten Partition von `raw.trips` so viele Zeilen entfernt, dass weniger als eine
-Million bleiben, aber nicht null, denn eine leere Partition zählt der Scan nicht. Überlege,
-bevor du es tust: Welche Regel wird scheitern? Es ist dieselbe wie in Schritt 5, mit einer
-anderen Ursache. Was kann der Agent finden? Zeilen und `last_modified_time` pro Partition,
-und den `DELETE` in `JOBS_BY_PROJECT`, mit deinem Konto. Was ist die richtige Massnahme? Den
-Workflow einmal laufen lassen, der Ingest ersetzt die Partition, nichts weiter. Und warum
-die neueste Partition: Eine ältere käme nicht zurück, der Publisher liefert nur die aktuelle
-Version. Das ist der Grund, warum Löschen ein Mensch tut, und warum der Agent kein Werkzeug
-dafür hat. Starte den Workflow danach, lass die Triage laufen, und schau, ob der Agent
-`Daten geändert` sagt und ob er den Workflow-Lauf vorschlägt und nichts sonst. Schliesse die
-Zeile.
+**Was heute nicht vorkam**
 
-**Zweite Übung.** Starte `triage` ein zweites Mal mit der ID aus Schritt 8 und vergleiche
-die beiden Zeilen: Kategorie, Fakten, Reihenfolge der Werkzeuge. Zweimal dasselbe fragen
-gibt nicht zweimal dasselbe, das war Lektion 3, Schritt 4. Die Kategorie sollte gleich sein,
-der Weg dorthin ist es nicht immer. Das ist der Grund, warum eine Regel auf `category`
-schauen könnte und nicht auf `cause`.
+- **Ein Agent mit Chat.** Unser Agent ist ein Job: Er läuft, wenn etwas scheitert, und endet.
+  Für Agenten, die Anfragen beantworten, bietet Google eine eigene Laufzeit an, Vertex AI
+  Agent Engine, mit `adk deploy`. Derselbe Code liefe dort als Dienst mit einer Adresse. Für
+  eine Triage, die ein Workflow startet, ist ein Job einfacher, und er kostet nichts, solange
+  nichts scheitert.
+- **Mehrere Agenten,** die sich abstimmen.
+- **Ein Agent, der repariert.** Technisch wäre das möglich. Wir haben uns dagegen
+  entschieden, siehe Schritt 10.
 
-**Dritte Übung: das fehlende Werkzeug.** In Schritt 8 hat der Agent die Wirkung der
-Codeänderung gelesen und den Zeitpunkt, die Änderung selbst nicht, dafür hat er kein
-Werkzeug. Wenn ein Fakt fehlt, schreibt man nicht einen strengeren Prompt, man gibt dem
-Agenten ein Werkzeug. Jeder Deploy aus dem Quellcode legt den Quellcode als ZIP im Bucket
-`run-sources-PROJEKT-ID-europe-west6` ab, und `list_builds` nennt den Pfad. Schreibe ein
-Werkzeug `get_source_diff(job_name)`, das die Archive der letzten drei erfolgreichen Builds
-eines Jobs holt, entpackt und je zwei aufeinanderfolgende als Unified Diff der Textdateien
-vergleicht, mit den Zeiten der Builds, zusammen höchstens hundert Zeilen. Drei und nicht
-zwei, weil nach Schritt 10 der neueste Build die Reparatur ist: Das Modell kennt die Zeit
-der Execution und muss das Paar davor wählen, sag ihm das im Docstring. Die drei Regeln
-aus Schritt 3 gelten: nur die Jobs der Pipeline, knapp, kein Absturz. Dann: `triage-sa` die
-Rolle Storage Object Viewer auf diesem Bucket geben, das Werkzeug in `ALL` eintragen,
-`triage` neu deployen, `--selftest`, und die Triage für die Execution aus Schritt 8
-nochmals starten. Vergleiche die zwei Zeilen in `ops.vorfaelle`: Die Codeänderung steht
-jetzt in `fakten`, mit der Zeile aus dem Diff, und die Konfidenz ist `hoch` ohne
-Diskussion. Eine Musterlösung liegt in `referenz/agent/get_source_diff.py`, lies sie erst,
-wenn deine Fassung läuft oder nicht laufen will.
+---
+
+## Übungen
+
+### Übung 1: ein vierter Vorfall, ohne Anleitung
+
+Jemand löscht Daten. Ein `DELETE` entfernt aus der neuesten Partition von `raw.trips` so
+viele Zeilen, dass weniger als eine Million bleiben. Es dürfen nicht null sein, denn eine
+leere Partition zählt der Scan nicht.
+
+Überlege, bevor du es tust:
+
+1. Welche Regel wird scheitern?
+2. Was kann der Agent finden?
+3. Was ist die richtige Massnahme?
+4. Warum die neueste Partition und keine ältere?
+
+<details>
+<summary>Antworten</summary>
+
+1. Dieselbe Regel wie in Schritt 5, mit einer anderen Ursache.
+2. Die Zeilen und `last_modified_time` pro Partition, und den `DELETE` in `JOBS_BY_PROJECT`,
+   mit deinem Konto.
+3. Den Workflow einmal laufen lassen. Der Ingest ersetzt die Partition, mehr braucht es
+   nicht.
+4. Eine ältere Partition käme nicht zurück, weil der Publisher nur die aktuelle Version
+   liefert. Darum löscht ein Mensch, und der Agent hat kein Tool dafür.
+
+</details>
+
+Starte danach den Workflow und warte auf die Triage. Prüfe, ob der Agent `Daten geändert`
+sagt und ob er nur den Lauf des Workflows vorschlägt. Schliesse die Zeile.
+
+### Übung 2: dieselbe Execution zweimal
+
+Starte `triage` ein zweites Mal mit der ID aus Schritt 8 und vergleiche die beiden Zeilen:
+Kategorie, Fakten, Reihenfolge der Tools. Ein Modell antwortet auf dieselbe Frage nicht
+zweimal gleich, das hast du in Lektion 3, Schritt 4 gesehen. Die Kategorie sollte gleich
+sein, der Weg dorthin ist es nicht immer. Wer später eine Regel auf der Diagnose aufbaut,
+stützt sie darum auf `category` und nicht auf den freien Text in `cause`.
+
+### Übung 3: das fehlende Tool
+
+In Schritt 8 hat der Agent die Wirkung der Codeänderung gelesen und den Zeitpunkt. Die
+Änderung selbst konnte er nicht lesen, weil ihm ein Tool dafür fehlt. Fehlt einem Agenten ein
+Fakt, hilft kein strengerer Prompt. Er braucht ein Tool.
+
+Jeder Deploy aus dem Quellcode legt den Quellcode als ZIP im Bucket
+`run-sources-PROJEKT-ID-europe-west6` ab, und `list_builds` nennt den Pfad.
+
+**Die Aufgabe:** Schreibe ein Tool `get_source_diff(job_name)`.
+
+- Es holt die Archive der letzten drei erfolgreichen Builds eines Jobs und entpackt sie.
+- Es vergleicht je zwei aufeinanderfolgende als Unified Diff der Textdateien, mit den Zeiten
+  der Builds.
+- Es gibt zusammen höchstens hundert Zeilen zurück.
+- Es nimmt drei Builds und nicht zwei, weil nach Schritt 10 der neueste Build die Reparatur
+  ist. Das Modell kennt die Zeit der Execution und muss das Paar davor wählen. Schreib das in
+  den Docstring.
+- Die drei Regeln aus Schritt 3 gelten: nur die Jobs der Pipeline, knappe Antwort, kein
+  Absturz.
+
+**Einbauen:**
+
+1. `triage-sa` die Rolle Storage Object Viewer auf diesem Bucket geben
+2. das Tool in die Liste `ALL` eintragen
+3. `triage` neu deployen
+4. den Selbsttest starten (`--selftest`)
+5. die Triage für die Execution aus Schritt 8 nochmals starten
+
+**Vergleichen:** die zwei Zeilen zu dieser Execution in `ops.v_incidents`. Die Codeänderung
+steht jetzt in `facts`, mit der Zeile aus dem Diff, und `confidence` ist `hoch`.
+
+Eine Musterlösung liegt in `referenz/agent/get_source_diff.py`. Lies sie erst, wenn deine
+Fassung läuft oder nicht laufen will.
 
 ---
 
 ## Wenn etwas schiefgeht
 
-- **Schritt 1: `datascans update` meldet einen Fehler zur Datei:** Deine Kopie von
-  `checks/trips_quality.yaml` enthält noch `daeng-pect-olw5` statt deiner Projekt-ID, weil
-  sie mit `git checkout` zurückgesetzt wurde. Die ID ersetzen wie in Lektion 1, Schritt 8,
-  dann `sed` nochmals.
-- **Schritt 2: `does not have the permission to access or use the endpoint`:** Die Rolle für
-  den Service-Account der Verbindung ist noch nicht überall angekommen. Zwei bis drei
-  Minuten warten, dieselbe Abfrage nochmals.
-- **Schritt 4: der Build scheitert mit einem Fehler bei `pip install`:** Meist ein
-  Netzproblem beim Build, nochmals deployen. Bleibt es, Build-Log in
-  [Cloud Build](https://console.cloud.google.com/cloud-build/builds) anschauen und die
-  fehlende Zeile im Chat nennen.
-- **Schritt 4: `SELFTEST ... ERROR ... 403`:** Die Zeile sagt, welches Werkzeug.
-  `get_workflow` braucht Workflows Viewer, `get_job` Cloud Run Viewer, `get_execution_log`
-  und `get_admin_activity` Logs Viewer, `get_datascan` Dataplex DataScan DataViewer,
-  `list_builds` Cloud Build Viewer, `get_load_jobs` BigQuery Resource Viewer, die
-  BigQuery-Abfragen Job User und Metadata Viewer, `ops.incidents` Data Editor auf `ops`.
-  Rolle setzen, eine Minute warten, Selbsttest nochmals.
-- **Schritt 4: `SELFTEST` meldet `ERROR` bei allen Werkzeugen gleichzeitig:** Die Rollen
-  sind gerade erst gesetzt und gelten noch nicht. Eine Minute, dann nochmals.
-- **Die Zeile in `ops.incidents` hat Kategorie `unklar` und "Zeitbudget überschritten":**
-  Das Modell war langsam, nicht der Agent falsch. Der Job hat nach zehn Minuten abgebrochen
-  und die Zeile mit dem geschrieben, was er bis dahin gelesen hatte. Im Log der
-  `triage`-Execution steht pro Modellaufruf eine Zeile `MODELL` mit der Dauer. Sind es
-  Dutzende Sekunden pro Aufruf, drosselt Vertex AI das Projekt gerade, oder die Region ist
-  langsam: zehn Minuten warten, Triage nochmals starten. Die zweite Zeile ist dann die
-  Diagnose, die erste bleibt als Beleg.
-- **Die Triage endet ohne Bericht, im Log steht `max_llm_calls` oder
-  `LlmCallsLimitExceeded`:** Der Agent hat 30 Modellaufrufe gebraucht, ohne fertig zu
-  werden. Selten. Nochmals starten, der zweite Lauf geht meist einen kürzeren Weg. Kommt es
-  wieder, `tool_calls` der letzten Zeile anschauen: Welches Werkzeug ruft er in einer
-  Schleife auf?
-- **Die Triage endet mit `ValidationError` für `Diagnose`:** Das Modell hat einen Wert
-  ausserhalb des Schemas geliefert, meist eine Kategorie mit anderem Wortlaut. Nochmals
-  starten. Das Schema bleibt, der Fehler ist der Zweck des Schemas.
-- **Die Triage endet mit `429` oder `RESOURCE_EXHAUSTED` von Vertex AI:** Zu viele Anfragen
-  im Projekt in kurzer Zeit, kommt vor, wenn mehrere Triagen gleichzeitig laufen. Eine
-  Minute warten, nochmals.
-- **Die Triage meldet `403` auf `aiplatform.googleapis.com`:** `triage-sa` fehlt Agent
-  Platform User, oder `GOOGLE_CLOUD_LOCATION` steht nicht auf `eu`. Beides mit `gcloud run
-  jobs describe triage` und in IAM prüfen.
-- **Schritt 5: Kategorie `Daten geändert` oder Konfidenz `mittel`:** Siehe Schritt 5,
-  letzter Absatz. Fakten lesen, nichts ändern.
-- **Schritt 8: der Agent sagt `Konfigurationsfehler` oder `unklar`:** Prüfe in `tool_calls`,
-  ob er `get_load_jobs` aufgerufen hat. Wenn nicht, hat er den Schreibmodus nicht gesehen,
-  und ohne ihn ist `unklar` eine ehrliche Antwort. Zweiter Lauf, zweite Übung.
-- **Schritt 8: die Execution ist grün:** Neue Version beim Publisher, siehe Schritt 8.
-  Workflow nochmals starten.
-- **Schritt 9: `gcloud workflows deploy` meldet einen Syntaxfehler:** Die Zeile und Spalte
-  stehen in der Meldung. Meist ein `: ` in einem Ausdruck ohne Anführungszeichen. Die Datei
-  im Repo ist geprüft, vergleiche mit `git diff`.
-- **Schritt 9: die Execution ist grün statt rot:** Der Rollenentzug galt noch nicht. Sechs
-  Minuten warten, dann nochmals starten. Die Rolle nicht nochmals entfernen, sie ist weg.
-- **Schritt 9: die Execution ist rot, aber keine `triage`-Execution erscheint:**
-  `workflow-sa` fehlt Cloud Run Jobs Executor with Overrides auf `triage` (Invoker reicht
-  nicht, siehe Schritt 9), oder der Workflow läuft noch in der alten Revision. Im Log der
-  Workflow-Execution steht dann `Triage nicht gestartet` mit dem Grund, bei der Rolle
-  `Permission 'run.jobs.runWithOverrides' denied`. [Workflows](https://console.cloud.google.com/workflows) → Tab Quelle zeigt die
-  aktive Revision.
-- **Schritt 9: die Triage läuft, aber `ops.incidents` bekommt keine Zeile:** Log der
-  `triage`-Execution lesen. Steht dort der Bericht, aber danach ein Fehler bei `load_table`,
-  fehlt Data Editor auf `ops`. Steht kein Bericht, siehe die Punkte zur Triage oben.
-- **Schritt 10: `UPDATE` meldet `streaming buffer`:** Kommt nicht vor, die Zeilen werden mit
-  Load-Jobs geschrieben, nicht gestreamt. Kommt es doch, hat jemand `write_row` geändert.
-- **Schritt 10: der Workflow scheitert wieder in `check_gate`, Regel
-  `trip-id-unique-per-version`:** Der Ingest läuft noch mit dem alten Image. `gcloud run
-  jobs describe ingest-gtfs` zeigt die Generation, der Build in Cloud Build muss grün und
-  neuer sein. Dann nochmals starten.
-- **Claude Code sagt, ein Befehl sei gesperrt, und nennt den Auto-Modus:** Das ist die
-  Grenze des Auto-Modus, kein Fehler. Lies den Befehl, vergleiche ihn mit der Liste, und
-  führ ihn mit der `!`-Zeile aus, die Claude Code anbietet.
-- **Claude Code weigert sich, einen Befehl aus `incidents/` auszuführen:** Richtig so, die
-  Regel steht in `CLAUDE.md`. Sag ihm, dass du es ausdrücklich verlangst, und lies, was es
-  dir vorher sagt.
-- **Claude Code will etwas ausführen, das nicht in der Liste steht:** Nicht freigeben. Frag
-  im Chat, warum.
+| Schritt | Symptom | Ursache | Was tun |
+|---|---|---|---|
+| 1 | `datascans update` meldet einen Fehler zur Datei. | Deine Kopie von `checks/trips_quality.yaml` enthält noch `daeng-pect-olw5` statt deiner Projekt-ID, weil sie mit `git checkout` zurückgesetzt wurde. | Die ID ersetzen wie in Lektion 1, Schritt 8, dann `sed` nochmals. |
+| 2 | `does not have the permission to access or use the endpoint` | Die Rolle für den Service-Account der Verbindung gilt noch nicht überall. | Zwei bis drei Minuten warten, dieselbe Abfrage nochmals. |
+| 4 | Der Build scheitert mit einem Fehler bei `pip install`. | meist ein Netzproblem beim Build | Nochmals deployen. Bleibt der Fehler, das Build-Log in [Cloud Build](https://console.cloud.google.com/cloud-build/builds) ansehen und die Zeile mit dem Fehler im Chat nennen. |
+| 4 | `SELFTEST ... ERROR ... 403` | `triage-sa` fehlt eine Rolle. Die Zeile nennt das Tool. | In der Tabelle in Schritt 4 die Rolle zum Tool suchen und setzen. Eine Minute warten, Selbsttest nochmals. |
+| 4 | `SELFTEST` meldet `ERROR` bei allen Tools gleichzeitig. | Die Rollen sind gerade erst gesetzt und gelten noch nicht. | Eine Minute warten, dann nochmals. |
+| 5, 8, 9b | Die Zeile hat `category` `unklar` und "Zeitbudget überschritten". | Das Modell war langsam. Der Job hat nach zehn Minuten abgebrochen und die Zeile mit dem geschrieben, was er bis dahin gelesen hatte. | Im Log der `triage`-Execution steht pro Modellaufruf eine Zeile `MODELL` mit der Dauer. Sind es Dutzende Sekunden pro Aufruf, drosselt Vertex AI das Projekt gerade, oder die Region ist langsam. Zehn Minuten warten, Triage nochmals starten. Die zweite Zeile ist dann die Diagnose, die erste bleibt als Beleg. |
+| 5, 8, 9b | Die Triage endet ohne Bericht, im Log steht `max_llm_calls` oder `LlmCallsLimitExceeded`. | Der Agent hat 30 Modellaufrufe gebraucht, ohne fertig zu werden. Das ist selten. | Nochmals starten, der zweite Lauf geht meist einen kürzeren Weg. Kommt es wieder, im Log die `TOOL`-Zeilen ansehen: Welches Tool ruft er immer wieder auf? |
+| 5, 8, 9b | Die Triage endet mit `ValidationError` für `Diagnose`. | Das Modell hat einen Wert ausserhalb des Schemas geliefert, meist eine Kategorie mit anderem Wortlaut. | Nochmals starten. Das Schema bleibt, wie es ist. Solche Werte abzuweisen ist seine Aufgabe. |
+| 5, 8, 9b | Die Triage endet mit `429` oder `RESOURCE_EXHAUSTED` von Vertex AI. | zu viele Anfragen im Projekt in kurzer Zeit. Das kommt vor, wenn mehrere Triagen gleichzeitig laufen. | Eine Minute warten, nochmals starten. |
+| 5, 8, 9b | Die Triage meldet `403` auf `aiplatform.googleapis.com`. | `triage-sa` fehlt Agent Platform User, oder `GOOGLE_CLOUD_LOCATION` steht nicht auf `eu`. | Beides prüfen, mit `gcloud run jobs describe triage` und in IAM. |
+| 5 | `category` ist `Daten geändert`, oder `confidence` ist `mittel`. | Das Modell hat anders gewichtet oder ein Tool nicht aufgerufen. | Siehe Schritt 5, "Wenn deine Diagnose abweicht". `facts` lesen, nichts ändern. |
+| 8 | Der Agent sagt `Konfigurationsfehler` oder `unklar`. | Er hat `get_load_jobs` nicht aufgerufen und den Schreibmodus nicht gesehen. Ohne ihn ist `unklar` eine ehrliche Antwort. | In `ops.v_tool_calls` prüfen, ob `get_load_jobs` vorkommt. Dann die Triage ein zweites Mal starten, wie in Übung 2. |
+| 8 | Die Execution ist grün. | Der Publisher hat eine neue Version veröffentlicht. | Siehe Schritt 8. Den Workflow nochmals starten. |
+| 9a | `gcloud workflows deploy` meldet einen Syntaxfehler. | Zeile und Spalte stehen in der Meldung. Meist ist es ein `: ` in einem Ausdruck ohne Anführungszeichen. | Die Datei im Repo ist geprüft. Mit `git diff` nachsehen, ob sie verändert wurde. |
+| 9b | Die Execution ist grün statt rot. | Der Entzug der Rolle galt noch nicht. | Warten, bis der Lauf nach rund sechs Minuten fertig ist, dann nochmals starten. Die Rolle nicht nochmals entfernen, sie ist weg. |
+| 9b | Die Execution ist rot, aber keine `triage`-Execution erscheint. | `workflow-sa` fehlt Cloud Run Jobs Executor with Overrides auf `triage` (Invoker reicht nicht), oder der Workflow läuft noch in der alten Revision. | Im Log der Workflow-Execution steht `Triage nicht gestartet` mit dem Grund, bei der Rolle `Permission 'run.jobs.runWithOverrides' denied`. [Workflows](https://console.cloud.google.com/workflows) → Tab Quelle zeigt die aktive Revision. |
+| 9b | Die Triage läuft, aber `ops.incidents` bekommt keine Zeile. | Steht im Log der Bericht und danach ein Fehler bei `load_table`, fehlt Data Editor auf `ops`. Steht kein Bericht im Log, liegt es an der Triage selbst. | Das Log der `triage`-Execution lesen. Die Rolle setzen, oder bei den Zeilen zur Triage oben nachsehen. |
+| 10 | `UPDATE` meldet `streaming buffer`. | Das sollte nicht vorkommen, denn der Job schreibt die Zeilen mit Load-Jobs und nicht per Streaming. Kommt es doch vor, hat jemand `write_row` geändert. | Mit `git diff agent/main.py` nachsehen. |
+| 10 | Der Workflow scheitert wieder in `check_gate`, an der Regel `trip-id-unique-per-version`. | Der Ingest läuft noch mit dem alten Image. | `gcloud run jobs describe ingest-gtfs` zeigt die Generation. Der Build in Cloud Build muss grün und neuer sein. Dann nochmals starten. |
+| alle | Claude Code sagt, ein Befehl sei gesperrt, und nennt den Auto-Modus. | Der Auto-Modus lässt diesen Befehl nicht zu. Ein Fehler liegt nicht vor. | Den Befehl lesen, mit der Liste vergleichen und mit der `!`-Zeile ausführen, die Claude Code anbietet. |
+| 1, 6b, 9b | Claude Code weigert sich, einen Befehl aus `incidents/` auszuführen. | So verlangt es die Regel in `CLAUDE.md`. | Sag ihm, dass du es ausdrücklich verlangst, und lies, was es dir vorher sagt. |
+| alle | Claude Code will etwas ausführen, das nicht in der Liste steht. | | Nicht freigeben. Frag im Chat, warum. |

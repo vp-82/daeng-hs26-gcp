@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1044 468" width="1044" height="468" role="img" aria-labelledby="t d">
+<title id="t">Aufbau des Triage-Agenten</title>
+<desc id="d">Execution-ID, Instruction, Tools und Output-Schema gehen ins Modell. Im Loop wählt das Modell einen Tool Call, das Tool liest und antwortet, höchstens 30 Modellaufrufe und 10 Minuten lang. Am Ende steht die Diagnose als ausgefülltes Schema. Alles im gestrichelten Rahmen hat nur Lesezugriff. Ausserhalb schreibt das Programm mit write_row() eine Zeile in ops.incidents. Das ist der einzige Schreibzugriff, abgesichert im Code und in IAM.</desc>
+<rect width="1044" height="468" fill="#ffffff"/>
+<rect x="16" y="16" width="1012" height="436" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+<path d="M16 46 V22 a6 6 0 0 1 6 -6 H1022 a6 6 0 0 1 6 6 V46 Z" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="30" y="36" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">Aufbau des Triage-Agenten</text>
+<rect x="30" y="66" width="700" height="334" rx="8" fill="#ffffff" stroke="#0969da" stroke-dasharray="6 5"/>
+<text x="44" y="87" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" fill="#0969da" text-anchor="start" font-weight="700">nur Lesezugriff</text>
+<rect x="44" y="100" width="226" height="62" rx="6" fill="#f6f8fa" stroke="#8c959f"/>
+<text x="157.0" y="119" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">Execution-ID</text>
+<text x="157.0" y="136" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8c959f" text-anchor="middle" font-weight="400">Argument des Jobs</text>
+<text x="157.0" y="153" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">die Eingabe, pro Lauf anders</text>
+<rect x="44" y="170" width="226" height="62" rx="6" fill="#f6f8fa" stroke="#8c959f"/>
+<text x="157.0" y="189" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">Instruction</text>
+<text x="157.0" y="206" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="middle" font-weight="400">INSTRUCTION in main.py</text>
+<text x="157.0" y="223" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">Vorgehen in fünf Schritten</text>
+<rect x="44" y="240" width="226" height="62" rx="6" fill="#f6f8fa" stroke="#8c959f"/>
+<text x="157.0" y="259" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">Tools</text>
+<text x="157.0" y="276" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="middle" font-weight="400">tools.py und ADK</text>
+<text x="157.0" y="293" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">10 eigene, dazu das BigQuery-Tool</text>
+<rect x="44" y="310" width="226" height="62" rx="6" fill="#f6f8fa" stroke="#8c959f"/>
+<text x="157.0" y="329" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">Output-Schema</text>
+<text x="157.0" y="346" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="middle" font-weight="400">Klasse Diagnose</text>
+<text x="157.0" y="363" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">Kategorie, Fakten, Schlussfolgerungen</text>
+<rect x="350" y="184" width="170" height="62" rx="6" fill="#ddf4ff" stroke="#0969da"/>
+<text x="435.0" y="203" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">Modell</text>
+<text x="435.0" y="220" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="middle" font-weight="400">gemini-3.8-flash</text>
+<text x="435.0" y="237" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">wählt den nächsten Tool Call</text>
+<path d="M270 131 L348 196" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M348 196 L337.5 192.8 L343.0 186.2 z" fill="#8c959f"/>
+<path d="M270 201 L348 208" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M348 208 L337.5 211.4 L338.3 202.8 z" fill="#8c959f"/>
+<path d="M270 271 L348 222" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M348 222 L341.7 231.0 L337.1 223.8 z" fill="#8c959f"/>
+<path d="M270 341 L348 234" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M348 234 L345.5 244.7 L338.6 239.7 z" fill="#8c959f"/>
+<rect x="580" y="184" width="130" height="62" rx="6" fill="#f6f8fa" stroke="#8c959f"/>
+<text x="645.0" y="203" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">Tool</text>
+<text x="645.0" y="220" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8c959f" text-anchor="middle" font-weight="400">eine Python-Funktion</text>
+<text x="645.0" y="237" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">liest und antwortet</text>
+<path d="M520 203 L578 203" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M578 203 L567.9 207.3 L567.9 198.7 z" fill="#8c959f"/>
+<text x="549" y="194" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">Tool Call</text>
+<path d="M578 229 L520 229" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M520 229 L530.1 224.7 L530.1 233.3 z" fill="#8c959f"/>
+<text x="549" y="246" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">Antwort</text>
+<text x="549" y="170" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8c959f" text-anchor="middle" font-weight="400">Loop: höchstens 30 Modellaufrufe, 10 Minuten</text>
+<path d="M435 248 L435 308" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M435 308 L430.7 297.9 L439.3 297.9 z" fill="#8c959f"/>
+<rect x="330" y="310" width="210" height="62" rx="6" fill="#f6f8fa" stroke="#8c959f"/>
+<text x="435.0" y="329" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">Diagnose</text>
+<text x="435.0" y="346" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8c959f" text-anchor="middle" font-weight="400">das ausgefüllte Schema</text>
+<text x="435.0" y="363" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">Ursache, Vorschlag, Konfidenz</text>
+<text x="716" y="390" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8c959f" text-anchor="end" font-weight="400">BigQuery-Tool mit WriteMode.BLOCKED  ·  triage-sa ohne Rolle auf raw</text>
+<path d="M540 341 L770 341" stroke="#8c959f" stroke-width="2.5"/>
+<path d="M770 341 L759.9 345.3 L759.9 336.7 z" fill="#8c959f"/>
+<rect x="772" y="310" width="240" height="62" rx="6" fill="#f6f8fa" stroke="#1f2328"/>
+<text x="892.0" y="329" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">Programm</text>
+<text x="892.0" y="346" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="middle" font-weight="400">write_row()</text>
+<text x="892.0" y="363" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">eine Zeile in ops.incidents</text>
+<text x="892" y="392" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" fill="#1f2328" text-anchor="middle" font-weight="700">einziger Schreibzugriff</text>
+<text x="892" y="410" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="middle" font-weight="400">abgesichert im Code und in IAM</text>
+<path d="M30 424 H1014" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="30" y="446" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">Vier Teile eines Agenten:</text>
+<text x="200" y="446" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">Modell  ·  Instruction  ·  Tools  ·  Loop</text>
+<text x="1014" y="446" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#8c959f" text-anchor="end" font-weight="400">hier zusätzlich: ein Output-Schema</text>
+</svg>
