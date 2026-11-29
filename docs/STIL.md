@@ -97,6 +97,13 @@ man sich festhalten kann.
 - **Stopp, wenn:** woran man erkennt, dass Claude Code den Auftrag verlässt: ein Befehl, der
   nicht in der Liste steht, eine Rolle zu viel, eine Datei, die nicht geändert werden soll.
 
+Fehlt das Protokoll eines Testlaufs, nennt **Muss vorkommen** nur, was der Code, die
+Spezifikation und ein fester Datenstand garantieren: eine Logzeile, die der Code wörtlich
+schreibt, die Dateinamen aus der Spezifikation, die Zeilenzahl eines abgeschlossenen Monats.
+Werte, die ein Sprachmodell von Lauf zu Lauf anders liefern kann, stehen unter
+**Darf abweichen**, mit dem Wert aus dem letzten Testlauf. Der Commit sagt, dass die Hinweise
+ohne Protokoll entstanden sind.
+
 Fragt ein Prompt nach Erklärungen, ist der Block eine Tabelle: Frage, erwartete Antwort.
 Untersucht die Lektion die Ausgabe eines anderen Programms, bekommt diese einen eigenen Block
 mit eigenem Namen, in Lektion 4 "In der Diagnose des Agenten".
@@ -207,6 +214,9 @@ Code, im Produkt oder in der Console stehen. Deutsche Wörter bleiben, wo sie ü
 
 - **Eine Sache hat einen Namen.** Er ist im Text, in der Grafik, im Code und in der Tabelle
   derselbe. Eine View übernimmt die Spaltennamen ihrer Tabelle.
+- **Zwei Sachen haben zwei Namen.** Könnte ein Wort in einer Lektion zwei Sachen meinen,
+  bekommt jede ihren eigenen Namen, und der Text hält ihn durch: Sprachmodell und dbt-Modell,
+  Bahnlinie und Buslinie. Prompts, die schon getestet sind, bleiben wörtlich.
 - **Bezeichner stehen in Codeschrift und genau wie im Code:** `facts`, `tool_calls`,
   `triage-sa`. Der Text spricht über die Spalte `inferences` und über Schlussfolgerungen,
   nicht über "Schlüsse".
@@ -237,8 +247,8 @@ Code, im Produkt oder in der Console stehen. Deutsche Wörter bleiben, wo sie ü
 - [ ] Kein Strichpunkt im Text: `grep -n ';' docs/LEKTION-N.md` zeigt nur Code.
 - [ ] Keine Muster aus Abschnitt 5:
   `grep -nE 'Dinge|Erstens|Das ist der |Das ist die |, und (was|wo|warum) ' docs/LEKTION-N.md`
-- [ ] Jeder Begriff aus Abschnitt 6 ist einheitlich. Bezeichner im Text stimmen mit dem Code
-  überein.
+- [ ] Jeder Begriff aus Abschnitt 6 ist einheitlich, und kein Wort steht für zwei Sachen.
+  Bezeichner im Text stimmen mit dem Code überein.
 - [ ] Jeder Befehl in **Befehle** wurde in einem Testlauf ausgeführt. Was nach dem letzten
   Testlauf geändert wurde, ist im Commit genannt.
 - [ ] Alle Mermaid-Diagramme werden auf GitHub dargestellt.
