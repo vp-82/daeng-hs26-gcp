@@ -12,6 +12,9 @@ Dafür kommen heute drei Dinge dazu: eine Transformation mit dbt, die du diesmal
 sondern aus einer Spezifikation erzeugen lässt. Ein Workflow, der Ingest, Prüfung und
 Transformation verbindet, mit einer Schranke dazwischen. Und ein Alarm.
 
+Was dbt ist und wozu man es braucht, steht im [Exkurs: dbt](EXKURS-DBT.md), in fünf Minuten
+und an einem Beispiel mit zwei Tabellen.
+
 Wie die Spezifikation zur Transformation in einem Team aussähe, steht in
 [SPEC-IM-TEAM.md](SPEC-IM-TEAM.md). Lies das vor oder nach der Lektion, es erklärt, warum
 die Prompts hier so aussehen, wie sie aussehen.
@@ -160,7 +163,8 @@ klein. Für unsere Frage muss man die Regel in Tage auflösen.
 BigQuery baut. Jede Tabelle ist eine SQL-Datei. Eine Datei verweist mit `ref()` auf die
 Tabelle, von der sie liest, und aus diesen Verweisen weiss dbt, was zuerst kommt. Danach
 laufen Tests: Ist der Schlüssel eindeutig, ist die Spalte nie leer, stimmt die Anzahl Tage im
-Fenster. Schlägt ein Test fehl, hört dbt auf.
+Fenster. Schlägt ein Test fehl, hört dbt auf. Der [Exkurs: dbt](EXKURS-DBT.md) zeigt das an
+zwei Tabellen.
 
 **Zwei Entscheidungen, die Data Engineering sind.** Der Mart liest immer genau eine Version,
 die neueste. Ein Mart über zwei Versionen würde jede Fahrt doppelt zählen, denn dieselbe Fahrt
