@@ -734,8 +734,11 @@ deployen und einmal laufen lassen", kein `DELETE`.
 
 ## 9. In den Workflow, und der dritte Vorfall
 
-**Warum.** Bis jetzt hast du die Triage gestartet. Im Betrieb startet sie der Workflow
-selbst, in dem Moment, in dem er scheitert. `pipeline/workflow-gtfs-triage.yaml` ist
+Zwei Dinge in diesem Schritt, nacheinander: zuerst kommt der Agent in den Workflow, dann
+beweist der dritte Vorfall, dass er von dort aus startet, ohne dich.
+
+**Zuerst der Workflow.** Bis jetzt hast du die Triage gestartet. Im Betrieb startet sie der
+Workflow selbst, in dem Moment, in dem er scheitert. `pipeline/workflow-gtfs-triage.yaml` ist
 derselbe Workflow wie in Lektion 2, die Schritte zwischen `init` und `done` sind
 unverändert, nur in einen `try`-Block gerückt. Im `except`-Zweig startet er den Job `triage`
 mit seiner eigenen Execution-ID und wirft den Fehler danach weiter. Die Execution scheitert
@@ -748,12 +751,6 @@ Workflow meint. Und der Start der Triage steht in einem eigenen `try`: Scheitert
 weil eine Rolle fehlt, darf das den eigentlichen Fehler nicht verdecken. Dann steht eine
 Warnung im Log, und die E-Mail kommt trotzdem.
 
-Der dritte Vorfall ist der schnellste: Jemand räumt in IAM auf und entfernt `workflow-sa`
-die Rolle Cloud Run Invoker auf `ingest-gtfs`, "der Workflow braucht das doch nicht, der Job
-hat seinen eigenen Account". Der nächste Lauf scheitert in Sekunden, mit 403, bevor
-irgendetwas geladen wird. Der Entzug braucht aber bis zu zwei Minuten, bis er überall gilt.
-Darum entfernst du die Rolle zuerst, deployst dann den Workflow, und startest erst danach.
-
 Prompt 1:
 
 ```text
@@ -762,6 +759,13 @@ mir in je einem Satz, was im except-Zweig passiert, was der Job triage als Argum
 warum der Start der Triage einen eigenen try-Block hat, und warum der Fehler am Ende
 weitergeworfen wird. Ändere nichts.
 ```
+
+**Dann der dritte Vorfall.** Er ist der schnellste: Jemand räumt in IAM auf und entfernt
+`workflow-sa` die Rolle Cloud Run Invoker auf `ingest-gtfs`, "der Workflow braucht das doch
+nicht, der Job hat seinen eigenen Account". Der nächste Lauf scheitert in Sekunden, mit 403,
+bevor irgendetwas geladen wird. Eine Eigenheit in der Reihenfolge: Der Entzug braucht bis zu
+zwei Minuten, bis er überall gilt. Darum entfernst du die Rolle zuerst, deployst dann den
+Workflow (Prompt 2), und startest erst danach (Prompt 3).
 
 Prompt 2:
 
