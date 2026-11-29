@@ -123,7 +123,7 @@ ersten Zeile. Jeder Kasten hat genau eine Aufgabe.
 |---|---|---|
 | `[!NOTE]` | **In diesem Schritt**, **Am Ende dieser Lektion** | Orientierung |
 | `[!IMPORTANT]` | **Selbst prüfen** | Kontrolle von Hand |
-| `[!WARNING]` | **Ab hier geht absichtlich etwas kaputt.** | absichtliche Störung, Löschen |
+| `[!WARNING]` | **Ab hier geht absichtlich etwas kaputt.**, **Ab hier wird gelöscht.** | absichtliche Störung, Löschen |
 | `[!TIP]`, `[!CAUTION]` | | nicht verwendet |
 
 Pro Schritt stehen höchstens zwei Kästen, dazu bei Bedarf die Warnung. Mehr Kästen heben
@@ -202,6 +202,7 @@ Code, im Produkt oder in der Console stehen. Deutsche Wörter bleiben, wo sie ü
 | View, Dataset, Job, Workflow, Execution, Scan, Build, Image | Tabelle, Spalte, Zeile, Abfrage, Partition |
 | Deploy, deployen, Commit, Patch, Docstring, Override | Rolle, Regel, Schwelle, Berechtigung |
 | Console, Service-Account, Audit-Log, Load-Job | Vorfall, Diagnose, Ursache, Vorschlag, Massnahme |
+| Plan, State, Provider, Tag, DAG, Task | Beschreibung, Ressource, Umgebung, Ablage, Abweichung, Lauf |
 | | Fakt, Schlussfolgerung, Konfidenz, Kaltstart, Selbsttest, Qualitätsschranke |
 
 - **Eine Sache hat einen Namen.** Er ist im Text, in der Grafik, im Code und in der Tabelle
