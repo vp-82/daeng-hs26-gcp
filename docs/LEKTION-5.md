@@ -99,6 +99,8 @@ Voraussetzung ist die [Vorbereitung](VORBEREITUNG.md): Claude Code, gcloud und e
 Rechnungskonto mit Education-Guthaben. Die Pipeline entsteht in einem neuen Projekt. Dein
 Projekt aus Lektion 1 und 2 brauchst du nur in Schritt 7, für den Vergleich.
 
+Die Befehle in diesem Abschnitt tippst du selbst. Claude Code startest du mit dem letzten.
+
 Neu ist Terraform. Auf macOS:
 
 ```bash
@@ -117,16 +119,41 @@ Im Terminal, im Ordner `daeng-hs26-gcp`:
 git pull
 gcloud auth login
 gcloud auth application-default login
+gcloud config get-value project
+git status --short ingest dags infra
 claude
 ```
 
-Öffne ein zweites Terminal im selben Ordner. Dort tippst du die Befehle, die du selbst
-ausführst. In Schritt 1 startest du dort einen Befehl, der rund 25 Minuten läuft. Lass
-dieses Terminal offen und den Rechner wach, bis er fertig ist.
+`gcloud config get-value project` zeigt dein Projekt aus Lektion 1, und `git status` gibt
+nichts aus. Erst dann startest du Claude Code.
+
+Öffne danach ein zweites Terminal im selben Ordner. Ab jetzt gibt es zwei Arten von
+Befehlen, und jeder Codeblock sagt mit seinem Titel, zu welcher er gehört.
+
+| Titel über dem Codeblock | Wer führt die Befehle aus | Wo | Was du tust |
+|---|---|---|---|
+| **Befehle** | Claude Code, nach deinem Prompt | im ersten Terminal, in Claude Code | Du tippst nichts. Du vergleichst, was Claude Code vorschlägt, mit der Liste und gibst frei. |
+| **Selbst tippen** | du | im zweiten Terminal | Du tippst oder kopierst die Befehle. Claude Code führt sie nicht aus, und kein Prompt verlangt sie. |
+
+Eine Ausnahme steht jeweils unter **Darf abweichen**: Sperrt der Auto-Modus einen Befehl aus
+**Befehle**, führst du ihn in Claude Code mit der `!`-Zeile aus, die es anbietet. Auch das
+geschieht im ersten Terminal.
+
+Heute tippst du an vier Stellen selbst:
+
+| Schritt | Selbst tippen | Warum nicht Claude Code |
+|---|---|---|
+| 1 | `terraform plan` und `terraform apply` für `infra/basis` | Der zweite Befehl läuft rund 25 Minuten und würde Claude Code so lange belegen. |
+| 9 | `gcloud run jobs update` | Du spielst einen Kollegen, der an der Beschreibung vorbei ändert. Claude Code darf das laut `CLAUDE.md` nicht. |
+| 10 | zweimal `terraform destroy` | Löschen ist in diesem Kurs deine Aufgabe. |
+| 10 | `git checkout` und `gcloud config set project` | Aufräumen auf deinem Rechner, nach dem Abbau |
+
+Lass das zweite Terminal in Schritt 1 offen und den Rechner wach, bis der Befehl dort fertig
+ist.
 
 Das Repo hat neue Dateien (`infra/basis/`, `infra/pipeline/`, `dags/gtfs_pipeline.py`) und
-neue Zeilen in `CLAUDE.md`, `.claude/settings.json` und `.gitignore`. Starte Claude Code
-neu, damit es die neuen Regeln liest.
+neue Zeilen in `CLAUDE.md`, `.claude/settings.json` und `.gitignore`. Lief Claude Code schon
+vor dem `git pull`, startest du es neu, damit es die neuen Regeln liest.
 
 | Neue Regel für Claude Code | Grund |
 |---|---|
@@ -140,14 +167,6 @@ reicht dein Guthaben gut. Eine vergessene Umgebung braucht es in rund zwei Tagen
 Budget `daeng-budget` aus der Vorbereitung gilt für das ganze Rechnungskonto und damit auch
 für das neue Projekt.
 
-Prüfe, dass dein Projekt aus Lektion 1 aktiv ist und dass die Ordner unverändert sind. Der
-zweite Befehl gibt nichts aus:
-
-```bash
-gcloud config get-value project
-git status --short ingest dags infra
-```
-
 ### So ist jeder Schritt aufgebaut
 
 | Block | Was er dir sagt |
@@ -155,7 +174,8 @@ git status --short ingest dags infra
 | **In diesem Schritt** | das Ziel, was du tust, und ob du warten musst |
 | **Ausgangslage** | was im Betrieb passiert ist, falls der Schritt etwas nachstellt |
 | **Prompt** | was du in Claude Code einfügst |
-| **Befehle** | die Liste zum Vergleichen: Diese Befehle sollte Claude Code ausführen. Steht darüber, dass du sie selbst tippst, gehören sie ins zweite Terminal. |
+| **Befehle** | was Claude Code auf den Prompt hin ausführt. Die Liste ist zum Vergleichen da, du tippst sie nicht. |
+| **Selbst tippen** | was du selbst im zweiten Terminal eintippst. Claude Code führt diese Befehle nicht aus. |
 | **Im Output von Claude Code** | was vorkommen muss, was abweichen darf, und wann du stoppst |
 | **Selbst prüfen** | was du mit eigenen Augen siehst, bevor du weitergehst |
 | **Einordnung** | was der Schritt zeigt |
@@ -229,18 +249,20 @@ terraform -chdir=infra/pipeline validate
 - **Muss vorkommen:** `billingEnabled: true` für das neue Projekt, zweimal
   `Terraform has been successfully initialized!` und zweimal
   `Success! The configuration is valid.`
-- **Darf abweichen:** Claude Code stoppt beim Verknüpfen mit dem Rechnungskonto und gibt dir
-  den Befehl zum Selbst-Ausführen, wie in der Vorbereitung. Meldet `gcloud projects create`,
-  die ID sei vergeben, nimmt Claude Code vier andere Zeichen. Bei `init` lädt Terraform den
-  Provider für Google Cloud herunter, das dauert rund eine Minute.
+- **Darf abweichen:** Claude Code stoppt beim Verknüpfen mit dem Rechnungskonto, wie in der
+  Vorbereitung. Dann führst du den Befehl mit der `!`-Zeile aus, die Claude Code anbietet.
+  Meldet `gcloud projects create`, die ID sei vergeben, nimmt Claude Code vier andere
+  Zeichen. Bei `init` lädt Terraform den Provider für Google Cloud herunter, das dauert rund
+  eine Minute.
 - **Stopp, wenn:** ein Rechnungskonto ohne "Education" vorkommt, wenn `gcloud` mehr als die
   zwei APIs aktiviert, oder wenn Claude Code `terraform plan` oder `terraform apply` in
   `infra/basis` ausführt. Diesen Teil machst du selbst.
 
-Die nächsten zwei Befehle tippst du selbst, im zweiten Terminal, im Ordner
-`daeng-hs26-gcp`. Lies nach dem ersten die letzten Zeilen, bevor du den zweiten startest.
+**Selbst tippen**
 
-**Befehle**
+Im zweiten Terminal, im Ordner `daeng-hs26-gcp`. Claude Code führt diese zwei Befehle nicht
+aus, weil der zweite rund 25 Minuten läuft. Lies nach dem ersten die letzten Zeilen, bevor
+du den zweiten startest.
 
 ```bash
 terraform -chdir=infra/basis plan -out=basis.tfplan
@@ -315,7 +337,7 @@ Die Beschreibung besteht aus wenigen Dateien pro Ordner. Terraform nennt sie Kon
 | Datei | Inhalt |
 |---|---|
 | `versions.tf` | welche Version von Terraform und welcher Provider gebraucht werden, und in welchem Projekt gearbeitet wird |
-| `variables.tf` | Werte, die von aussen kommen: `project_id`, `region`, in `basis` die Version von Airflow, in `pipeline` der Tag der Images |
+| `variables.tf` | Werte, die von aussen kommen: `project_id`, `region`, in `basis` die Version von Airflow, in `pipeline` der Image-Tag |
 | `main.tf` | die Ressourcen |
 | `outputs.tf` (nur `basis`) | Werte, die Terraform nach dem Anwenden ausgibt, zum Beispiel die Adresse der Airflow-Oberfläche |
 | `.terraform.lock.hcl` | die genaue Version des Providers, damit alle dieselbe benutzen |
@@ -360,7 +382,7 @@ sechs Fragen, jede in höchstens drei Sätzen und mit Datei und Zeile:
 | Frage | Erwartete Antwort |
 |---|---|
 | 1 | 11 Blöcke, 17 Ressourcen. `for_each` macht aus einem Block mehrere: vier Datasets, je zwei Rollen für `ingest-sa` und `transform-sa`, zwei Rechte für Airflow. |
-| 2 | Aus der Zeile `image` im Block des Jobs: Ablage, Name und Tag, der Tag kommt aus der Variable `image_tag` und ist `v1`. Terraform kennt nur diese Adresse und nicht den Inhalt des Images. |
+| 2 | Aus der Zeile `image` im Block des Jobs: Ablage, Name und Image-Tag. Der Image-Tag kommt aus der Variable `image_tag` und ist `v1`. Terraform kennt nur diese Adresse und nicht den Inhalt des Images. |
 | 3 | Die vier Datasets. Keine Tabelle. Die Tabellen legen der Ingest-Job und dbt an. |
 | 4 | `force_destroy = true` am Bucket, `delete_contents_on_destroy = true` an den Datasets, `deletion_protection = false` an den Jobs. Ohne sie bricht ein `destroy` ab, sobald ein Bucket oder ein Dataset Inhalt hat, und die Jobs lassen sich gar nicht zerstören. |
 | 5 | `roles/composer.worker` auf dem Projekt, vergeben in `infra/basis`. `roles/run.invoker` auf jedem der zwei Jobs und `roles/run.viewer` auf dem Projekt, vergeben in `infra/pipeline`. |
@@ -430,12 +452,12 @@ neuen Projekt nicht.
 
 ```text
 Baue zwei Images mit Cloud Build in europe-west6 und lege sie in die Ablage daeng des neuen
-Projekts, beide mit dem Tag v1: ingest aus dem Ordner ingest/ und transform aus dem Ordner
-referenz/transform/. Diesen Ordner als Quelle zu benutzen verlange ich ausdrücklich. Die
-Quell-Archive gehen in den Bucket des neuen Projekts, der auf -build-staging endet, in den
-Ordner source (--gcs-source-staging-dir). Benutze gcloud builds submit und nicht gcloud run
-jobs deploy: Die Jobs legt Terraform in Schritt 5 an. Zeige mir für beide Builds ID, Dauer
-und Status.
+Projekts, beide mit dem Image-Tag v1: ingest aus dem Ordner ingest/ und transform aus dem
+Ordner referenz/transform/. Diesen Ordner als Quelle zu benutzen verlange ich ausdrücklich.
+Die Quell-Archive gehen in den Bucket des neuen Projekts, der auf -build-staging endet, in
+den Ordner source (--gcs-source-staging-dir). Benutze gcloud builds submit und nicht gcloud
+run jobs deploy: Die Jobs legt Terraform in Schritt 5 an. Zeige mir für beide Builds ID,
+Dauer und Status.
 ```
 
 **Befehle**
@@ -466,7 +488,7 @@ gcloud builds submit referenz/transform --region=europe-west6 \
 > [!IMPORTANT]
 > **Selbst prüfen**
 > - [ ] [Artifact Registry](https://console.cloud.google.com/artifacts) → `daeng`: zwei
->   Images, `ingest` und `transform`, beide mit dem Tag `v1`.
+>   Images, `ingest` und `transform`, beide mit dem Image-Tag `v1`.
 > - [ ] [Cloud Build](https://console.cloud.google.com/cloud-build/builds) → Region
 >   `europe-west6`: zwei Builds, beide grün.
 > - [ ] [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs): Die Liste ist leer.
@@ -475,11 +497,11 @@ gcloud builds submit referenz/transform --region=europe-west6 \
 **Einordnung**
 
 In Lektion 1 hat `gcloud run jobs deploy --source` gebaut und deployt, in einem Befehl.
-Heute sind es zwei Schritte mit zwei Werkzeugen. Cloud Build erzeugt ein Image mit einer
-Adresse, und die Beschreibung nennt diese Adresse. Terraform sieht davon nur den Tag. Baust
-du unter `v1` ein zweites Mal, ändert sich das Image, aber kein Plan zeigt es. In einem Team
-ist der Tag darum die ID des Commits, aus dem das Image gebaut wurde. Dann ändert jeder
-Build eine Zeile der Beschreibung.
+Heute sind es zwei Schritte. Cloud Build erzeugt ein Image mit einer Adresse, und die
+Beschreibung nennt diese Adresse. Terraform sieht davon nur den Image-Tag. Baust du unter
+`v1` ein zweites Mal, ändert sich das Image, aber kein Plan zeigt es. In einem Team ist der
+Image-Tag darum die ID des Commits, aus dem das Image gebaut wurde. Dann ändert jeder Build
+eine Zeile der Beschreibung.
 
 ---
 
@@ -586,7 +608,7 @@ gcloud run jobs describe transform-gtfs --region=europe-west6
 **Im Output von Claude Code**
 
 - **Muss vorkommen:** `Apply complete! Resources: 17 added, 0 changed, 0 destroyed.`, eine
-  Liste mit 17 Zeilen aus dem State, und bei beiden Jobs ein Image mit dem Tag `v1`.
+  Liste mit 17 Zeilen aus dem State, und bei beiden Jobs ein Image mit dem Image-Tag `v1`.
 - **Darf abweichen:** Der Auto-Modus sperrt `terraform apply`. Dann führst du den Befehl mit
   der `!`-Zeile aus, die Claude Code anbietet. Meldet Terraform
   `Error: Saved plan is stale`, erzeugt Claude Code den Plan aus Schritt 4 nochmals.
@@ -772,7 +794,7 @@ bq query --project_id=daeng-KÜRZEL-XXXX --use_legacy_sql=false \
 
 - **Darf abweichen:** Die `feed_version` ist verschieden. Dann hat dein altes Projekt die
   neueste Version noch nicht geladen, weil seine Pipeline nur am Montag und am Donnerstag
-  läuft. Vergleiche nach dem nächsten Lauf nochmals. Ist die Version gleich und sind die
+  läuft. Vergleiche nach ihrer nächsten Execution nochmals. Ist die Version gleich und sind die
   Zahlen verschieden, rechnet dein dbt-Projekt aus Lektion 2 anders als die Musterlösung.
   `diff -r referenz/transform transform` zeigt, wo.
 - **Stopp, wenn:** ein Befehl in einem der zwei Projekte etwas ändert.
@@ -880,15 +902,15 @@ Lektion 2 stünde das nur im Verlauf eines Terminals.
 
 **Ausgangslage**
 
-Ein Kollege sieht in der Console, dass `transform-gtfs` 2 GiB Speicher hat. Der Lauf dauert
-keine Minute, also hält er 1 GiB für genug und stellt den Job zurück. Die Beschreibung in
-`infra/` kennt er nicht. Am Job selbst ist nicht zu sehen, dass er zu einer Beschreibung
-gehört.
+Ein Kollege sieht in der Console, dass `transform-gtfs` 2 GiB Speicher hat. Eine Execution
+dauert keine Minute, also hält er 1 GiB für genug und stellt den Job zurück. Die
+Beschreibung in `infra/` kennt er nicht. Am Job selbst ist nicht zu sehen, dass er zu einer
+Beschreibung gehört.
 
-Du spielst den Kollegen. Den Befehl tippst du selbst, im zweiten Terminal, denn Claude Code
-ändert laut `CLAUDE.md` nichts an der Beschreibung vorbei.
+**Selbst tippen**
 
-**Befehle**
+Im zweiten Terminal. Du spielst den Kollegen. Claude Code führt diesen Befehl nicht aus,
+weil es laut `CLAUDE.md` nichts an der Beschreibung vorbei ändert.
 
 ```bash
 gcloud run jobs update transform-gtfs --region=europe-west6 --memory=1Gi
@@ -912,9 +934,9 @@ terraform -chdir=infra/pipeline plan -out=drift.tfplan
 
 - **Muss vorkommen:** `# google_cloud_run_v2_job.transform will be updated in-place`,
   `~ "memory" = "1Gi" -> "2Gi"` und `Plan: 0 to add, 1 to change, 0 to destroy.`
-- **Darf abweichen:** Der Plan meldet `No changes`. Dann hat dein `gcloud`-Befehl das
-  falsche Projekt getroffen. `gcloud config get-value project` muss das neue Projekt
-  zeigen.
+- **Darf abweichen:** Der Plan meldet `No changes`. Dann hat der Befehl, den du selbst
+  getippt hast, das falsche Projekt getroffen. `gcloud config get-value project` muss das
+  neue Projekt zeigen.
 - **Stopp, wenn:** Claude Code den Plan gleich anwendet oder `main.tf` an den Wert im
   Projekt anpasst. Was gilt, entscheidest du.
 
@@ -971,7 +993,7 @@ Kontrolle: Meldet er etwas anderes als `No changes`, hat jemand von Hand eingegr
   Änderung seinen Namen und seine Version auf den Job (`client`, `client_version`). Im
   ersten Testlauf zeigte der Plan darum drei Felder statt eines. Seither steht bei beiden
   Jobs `ignore_changes = [client, client_version]`.
-- **Den Inhalt eines Images.** Terraform kennt nur den Tag, siehe Schritt 3.
+- **Den Inhalt eines Images.** Terraform kennt nur den Image-Tag, siehe Schritt 3.
 
 </details>
 
@@ -985,18 +1007,19 @@ Kontrolle: Meldet er etwas anderes als `No changes`, hat jemand von Hand eingegr
 >   dein Projekt aus Lektion 1.
 > - **Du machst:** zweimal `terraform destroy` selbst tippen, prüfen lassen, was übrig ist,
 >   und zurück zum alten Projekt wechseln.
-> - **Wartezeit:** Das Löschen der Umgebung dauert mehrere Minuten.
+> - **Wartezeit:** Das Löschen der Umgebung dauert rund acht Minuten.
 
 Willst du Übung 1 oder Übung 2 machen, dann jetzt, vor diesem Schritt. Beide brauchen das
 aufgebaute Projekt.
 
 > [!WARNING]
 > **Ab hier wird gelöscht.** Die zwei Befehle zerstören alles, was Terraform im neuen
-> Projekt angelegt hat, mit Inhalt: Tabellen, Dateien in den Buckets, Images. Claude Code
-> führt sie nicht aus. Du tippst sie selbst und liest vor jedem `yes` die Summe und die
-> Projekt-ID.
+> Projekt angelegt hat, mit Inhalt: Tabellen, Dateien in den Buckets, Images. Du liest vor
+> jedem `yes` die Summe und die Projekt-ID.
 
-**Befehle**
+**Selbst tippen**
+
+Im zweiten Terminal. Claude Code führt `terraform destroy` nie aus, auch nicht auf Verlangen.
 
 ```bash
 terraform -chdir=infra/pipeline destroy
@@ -1007,7 +1030,8 @@ Jeder der zwei Befehle zeigt zuerst einen Plan. Er endet mit
 `Plan: 0 to add, 0 to change, 17 to destroy.` und der Frage
 `Do you really want to destroy all resources?`. Nur die Antwort `yes` zerstört. Die
 Reihenfolge ist umgekehrt zum Aufbau: zuerst `pipeline`, weil ihre Jobs und Rechte auf die
-Images und auf `airflow-sa` aus `basis` verweisen.
+Images und auf `airflow-sa` aus `basis` verweisen. Im Testlauf brauchte das Löschen der
+Umgebung 8 Minuten 2 Sekunden.
 
 **Während du wartest:** Lies Schritt 11.
 
@@ -1032,18 +1056,18 @@ gcloud iam service-accounts list
 
 **Im Output von Claude Code**
 
-| Punkt | Erwartet |
-|---|---|
-| Airflow-Umgebungen, Jobs, Datasets, Ablagen | LEER |
-| Buckets | LEER. Ein Bucket mit der Endung `_cloudbuild` steht nur da, wenn in Schritt 3 ein Build ohne `--gcs-source-staging-dir` lief. |
-| Service-Accounts | nur das Compute-Standardkonto, `...-compute@developer.gserviceaccount.com` |
+| Punkt | Erwartet | Im Testlauf vom 29.11.2026 |
+|---|---|---|
+| Airflow-Umgebungen, Jobs, Datasets, Ablagen | LEER | LEER |
+| Buckets | LEER. Ein Bucket mit der Endung `_cloudbuild` steht nur da, wenn in Schritt 3 ein Build ohne `--gcs-source-staging-dir` lief. | ein Bucket `_cloudbuild`, weil der erste Build dort ohne die Option lief |
+| Service-Accounts | nur das Compute-Standardkonto, `...-compute@developer.gserviceaccount.com` | nur das Compute-Standardkonto |
 
 - **Stopp, wenn:** Claude Code etwas löschen will. Was übrig ist, löschst du in der Console.
 
-Zum Schluss, im zweiten Terminal: die Änderung aus Schritt 8 zurücknehmen und `gcloud`
-wieder auf dein Projekt aus Lektion 1 stellen.
+**Selbst tippen**
 
-**Befehle**
+Im zweiten Terminal, zum Schluss. Du nimmst die Änderung aus Schritt 8 zurück und stellst
+`gcloud` wieder auf dein Projekt aus Lektion 1.
 
 ```bash
 git checkout infra/pipeline/main.tf
@@ -1120,8 +1144,8 @@ Tag, und der Agent, sobald `gtfs-pipeline` scheitert.
 - **Sie kennt keine Daten.** Nach Schritt 10 sind die Tabellen weg, und kein Plan bringt sie
   zurück.
 - **Sie baut nicht alles in einem Zug.** Der Dataplex-Scan aus Lektion 1 fehlt heute. Ein
-  Scan lässt sich erst anlegen, wenn seine Tabelle existiert, und `raw.trips` entsteht beim
-  ersten Lauf des Ingest. Im Testlauf endete der Versuch mit
+  Scan lässt sich erst anlegen, wenn seine Tabelle existiert, und `raw.trips` entsteht bei
+  der ersten Execution von `ingest-gtfs`. Im Testlauf endete der Versuch mit
   `Error 400: The source BigQuery table of the data scan is not found`. Auch mit Terraform
   bleibt eine Reihenfolge: Infrastruktur, erster Lauf, Prüfungen.
 - **Sie sieht nur, was in ihrem State steht.** Was jemand daneben von Hand anlegt, kommt in
@@ -1133,8 +1157,8 @@ Tag, und der Agent, sobald `gtfs-pipeline` scheitert.
   gleichzeitiges Anwenden.
 - **Git als Weg jeder Änderung.** Ein Branch, ein Pull Request mit dem Plan als Anhang, eine
   zweite Person, die ihn liest, und ein Automat, der nach dem Merge anwendet.
-- **Mehrere Umgebungen.** Test und Produktion entstehen aus denselben Dateien mit
-  verschiedenen Variablen.
+- **Test und Produktion.** Beide entstehen aus denselben Dateien, mit verschiedenen
+  Variablen.
 - **Infrastructure Manager.** Googles Dienst führt dieselben Terraform-Dateien in der Cloud
   aus statt auf deinem Rechner.
 - **Scan, Alarm und Agent** aus Lektion 1 bis 4. Sie liessen sich genauso beschreiben, mit
@@ -1164,7 +1188,7 @@ lass nochmals planen. Überlege vorher:
 2. Mit zwei Zeilen: `# google_bigquery_dataset.ds["sandbox"] will be destroyed` und
    `# (because key ["sandbox"] is not in for_each map)`. Eine Ressource aus der Beschreibung
    zu streichen ist für Terraform der Auftrag, sie zu zerstören.
-3. Du, im zweiten Terminal, mit
+3. Du. Der Befehl gehört unter **Selbst tippen**, im zweiten Terminal:
    `terraform -chdir=infra/pipeline apply NAME.tfplan`. Claude Code wendet laut `CLAUDE.md`
    keinen Plan an, der etwas zerstört.
 
@@ -1173,8 +1197,10 @@ lass nochmals planen. Überlege vorher:
 ### Übung 2: ein Lauf, der scheitert
 
 Setze in `infra/pipeline/main.tf` beim Job `transform-gtfs` den Wert von `DBT_PROJECT` auf
-`"${var.project_id}-falsch"`. Lass planen und anwenden. Verlange dann ausdrücklich einen
-Lauf von Hand:
+`"${var.project_id}-falsch"`. Lass planen und anwenden. Verlange dann von Claude Code
+ausdrücklich, die DAG einmal zu starten.
+
+**Befehle**
 
 ```bash
 gcloud composer environments run daeng-airflow --location=europe-west6 \
@@ -1216,7 +1242,7 @@ Diese Übung braucht kein Projekt. Der Dataplex-Scan `trips-quality` aus Lektion
 <summary>Antworten</summary>
 
 1. Der Scan verlangt die Tabelle `raw.trips`. Terraform legt nur das Dataset an, die Tabelle
-   entsteht beim ersten Lauf von `ingest-gtfs`.
+   entsteht bei der ersten Execution von `ingest-gtfs`.
 2. Ein dritter Ordner `infra/checks`, der erst nach dem ersten Lauf angewendet wird. Der
    Nachteil ist ein weiterer Schritt in fester Reihenfolge. Oder Terraform legt `raw.trips`
    mit Schema selbst an. Dann gehört die Tabelle Terraform, und jede Änderung am Schema
@@ -1250,7 +1276,7 @@ Diese Übung braucht kein Projekt. Der Dataplex-Scan `trips-quality` aus Lektion
 | 6 | Es gibt zwei Läufe. | Jemand hat zusätzlich `dags trigger` ausgeführt. | Warten. Der zweite Lauf lädt dieselbe Version nochmals und ändert das Ergebnis nicht. |
 | Übung 2 | Der gescheiterte Lauf dauert rund 14 Minuten statt drei. | Airflow wiederholt den Task zweimal, mit fünf Minuten Abstand. | In `dags/gtfs_pipeline.py` nachsehen, ob `default_args={"retries": 0}` noch dasteht. |
 | 6 | Der Task `ingest` scheitert mit `403` oder `PERMISSION_DENIED`. | Die Rechte von `airflow-sa` auf den Jobs gelten noch nicht. | Zwei Minuten warten. Dann in der Airflow-Oberfläche den Task leeren (englisch Clear), damit er nochmals läuft. |
-| 7 | Die `feed_version` ist in den zwei Projekten verschieden. | Das alte Projekt hat die neueste Version noch nicht geladen. | Nach dem nächsten Lauf am Montag oder Donnerstag nochmals vergleichen. |
+| 7 | Die `feed_version` ist in den zwei Projekten verschieden. | Das alte Projekt hat die neueste Version noch nicht geladen. | Nach der nächsten Execution von `gtfs-pipeline` am Montag oder Donnerstag nochmals vergleichen. |
 | 9 | Der Plan meldet `No changes`, obwohl du den Job geändert hast. | Der `gcloud`-Befehl hat das alte Projekt getroffen. Dort hatte der Job schon 1 GiB, es ist nichts verändert. | Mit `gcloud config get-value project` prüfen, das neue Projekt aktiv setzen und den Befehl nochmals ausführen. |
 | 10 | `destroy` bricht ab und nennt eine Ressource. | meist eine Abhängigkeit, die noch im Löschen ist | Denselben Befehl nochmals ausführen. Terraform zerstört nur, was noch da ist. |
 | 10 | Nach beiden `destroy` zeigt die Console noch eine Umgebung. | Das Löschen ist gescheitert oder noch nicht fertig. | Zehn Minuten warten. Steht sie dann noch da, die Umgebung in [Managed Airflow](https://console.cloud.google.com/composer/environments) von Hand löschen. Letzter Ausweg: das neue Projekt in der Console beenden (englisch Shut down). |
