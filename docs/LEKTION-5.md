@@ -1,5 +1,12 @@
 # Lektion 5: Die Pipeline aus einer Beschreibung
 
+> [!CAUTION]
+> **Diese Lektion braucht einen Abbau.** In Schritt 1 startest du eine Airflow-Umgebung. Sie
+> kostet rund 1 USD pro Stunde, auch wenn nichts läuft, und zwar so lange, bis du sie in
+> [Schritt 10: Abbauen](#10-abbauen) wieder zerstörst. Brichst du die Lektion vorher ab,
+> gehst du trotzdem zu Schritt 10. Eine vergessene Umgebung braucht dein Guthaben in rund
+> zwei Tagen auf.
+
 > [!NOTE]
 > **Am Ende dieser Lektion**
 > - hast du die Pipeline aus Lektion 1 und 2 in einem zweiten Projekt aufgebaut, aus Dateien
@@ -162,10 +169,9 @@ vor dem `git pull`, startest du es neu, damit es die neuen Regeln liest.
 | wendet keinen Plan an, der etwas zerstört, und führt nie `terraform destroy` aus | Löschen ist in diesem Kurs deine Aufgabe. |
 | ändert nichts mit `gcloud` oder `bq`, was in `infra/` beschrieben ist | Sonst weicht das Projekt von der Beschreibung ab. |
 
-Die Airflow-Umgebung kostet rund 1 USD pro Stunde, auch wenn nichts läuft. Für die Lektion
-reicht dein Guthaben gut. Eine vergessene Umgebung braucht es in rund zwei Tagen auf. Das
-Budget `daeng-budget` aus der Vorbereitung gilt für das ganze Rechnungskonto und damit auch
-für das neue Projekt.
+Was die Airflow-Umgebung kostet, steht im roten Kasten ganz oben. Für die Lektion reicht
+dein Guthaben gut. Das Budget `daeng-budget` aus der Vorbereitung gilt für das ganze
+Rechnungskonto und damit auch für das neue Projekt.
 
 ### So ist jeder Schritt aufgebaut
 
@@ -1012,14 +1018,17 @@ Kontrolle: Meldet er etwas anderes als `No changes`, hat jemand von Hand eingegr
 Willst du Übung 1 oder Übung 2 machen, dann jetzt, vor diesem Schritt. Beide brauchen das
 aufgebaute Projekt.
 
-> [!WARNING]
-> **Ab hier wird gelöscht.** Die zwei Befehle zerstören alles, was Terraform im neuen
-> Projekt angelegt hat, mit Inhalt: Tabellen, Dateien in den Buckets, Images. Du liest vor
-> jedem `yes` die Summe und die Projekt-ID.
+> [!CAUTION]
+> **Hier baust du ab.** Ohne diesen Schritt kostet die Airflow-Umgebung weiter, auch wenn du
+> die Lektion vorher abgebrochen hast. Die zwei Befehle zerstören alles, was Terraform im
+> neuen Projekt angelegt hat, mit Inhalt: Tabellen, Dateien in den Buckets, Images. Du liest
+> vor jedem `yes` die Summe und die Projekt-ID. Fertig bist du erst, wenn im zweiten Terminal
+> zweimal `Destroy complete!` steht.
 
 **Selbst tippen**
 
 Im zweiten Terminal. Claude Code führt `terraform destroy` nie aus, auch nicht auf Verlangen.
+Läuft dort noch der Befehl aus Schritt 1, wartest du, bis er fertig ist.
 
 ```bash
 terraform -chdir=infra/pipeline destroy
