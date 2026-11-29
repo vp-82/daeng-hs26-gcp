@@ -1,30 +1,83 @@
 # Lektion 3: Ein Sprachmodell als Funktion in der Pipeline
 
+> [!NOTE]
+> **Am Ende dieser Lektion**
+> - lädt der Cloud-Run-Job `ingest-alerts` die Bahnverkehrsinformationen der SBB nach
+>   `raw.alerts`, eine Partition pro Tag.
+> - liest Gemini den Text jeder ausgewählten Störungsmeldung genau einmal und füllt Spalten,
+>   aufgerufen aus SQL mit `AI.GENERATE`.
+> - steht in `marts.alert_decisions` für jede dieser Meldungen eine Stufe mit Begründung. Die
+>   Stufe vergibt eine Regel in SQL.
+> - startet der Workflow `alerts-pipeline` jeden Tag um 06:00.
+> - kannst du sagen, was in dieser Pipeline das Sprachmodell liefert und was eine Regel, eine
+>   Tabelle oder ein Test festlegt.
+
 ## Worum es geht
 
-Nach Lektion 2 läuft die Pipeline: Fahrplan rein, prüfen, transformieren, Antwort raus, zweimal
-pro Woche, mit Alarm. Die Antwort sagt, wie viele Fahrten jede Linie der Verkehrsbetriebe
-Luzern fahren soll. Sie sagt nichts darüber, was in Luzern gerade los ist. Wenn die Bahnlinie
-nach Olten unterbrochen ist, stehen am Bahnhof Luzern Leute, die auf einen Bus hoffen, und
-der Fahrplan weiss davon nichts.
+Nach Lektion 2 läuft die Pipeline: Der Fahrplan wird zweimal pro Woche geladen, geprüft und
+transformiert, und ein Alarm meldet jeden Fehlschlag. Das Ergebnis sagt, wie viele Fahrten für
+jede Buslinie der Verkehrsbetriebe Luzern (vbl) geplant sind. Es sagt nichts darüber, was im
+Bahnverkehr um Luzern gerade gestört ist. Fällt eine Bahnlinie aus, suchen die Fahrgäste einen
+Bus, und im Fahrplan steht davon nichts.
 
-Das steht in Text. Die SBB veröffentlichen ihre Bahnverkehrsinformationen als offene Daten:
-"Interrupted train service on the Luzern - Arth-Goldau line between Meggen and Immensee. This
-is due to exceptional construction work. The restriction lasts until approx. 06:00." Ein
-Mensch liest das und weiss sofort: Meggen, bis sechs Uhr, Bus. Eine Datenbank liest das nicht.
+Diese Information gibt es nur als Text. Die SBB veröffentlichen ihre Bahnverkehrsinformationen
+als offene Daten, zum Beispiel: "Interrupted train service on the Luzern - Arth-Goldau line
+between Meggen and Immensee. This is due to exceptional construction work." Ein Mensch liest
+daraus sofort den Ort, die Dauer und die Folge für die Busse. Eine Abfrage in SQL kann das
+nicht.
 
-Heute kommt ein Sprachmodell in die Pipeline, und zwar an genau einer Stelle: Es liest den
-Text und macht daraus Spalten. Ursache, Auswirkung, Abschnitt, Beginn, Ende. Was mit den
-Spalten passiert, entscheidet danach eine Regel, so wie bisher, mit Schwellen, die ein Mensch
-begründen kann. Das Modell liest, die Regel entscheidet. Dieser Satz ist die ganze Lektion.
+Heute kommt ein Sprachmodell in die Pipeline, an genau einer Stelle. Es liest den Text einer
+Meldung und füllt Spalten: Ursache, Auswirkung, Abschnitt, Beginn und Ende. Was aus diesen
+Spalten folgt, entscheidet eine Regel in SQL, mit einer Mindestdauer, die ein Mensch begründen
+kann. Der Merksatz der Lektion: Das Modell liest, die Regel entscheidet.
 
-Dafür kommen heute vier Dinge dazu: eine zweite Quelle mit einem zweiten Ingest-Job. Eine
-Verbindung von BigQuery zu Gemini, damit das Modell aus SQL heraus aufgerufen werden kann. Drei
-dbt-Modelle, die du wieder aus einer Spezifikation erzeugen lässt. Und ein zweiter Workflow,
-der jeden Tag läuft.
+Neu in deinem Projekt sind am Ende:
 
-Nichts aus Lektion 1 und 2 wird geändert. Alles Neue kommt dazu, in neuen Dateien und neuen
-Tabellen, und hängt sich an das, was schon da ist.
+- eine zweite Quelle mit einem zweiten Ingest-Job
+- eine Verbindung von BigQuery zu Gemini, damit eine Abfrage das Sprachmodell aufrufen kann
+- fünf dbt-Modelle und eine Seed-Tabelle, die du aus einer Spezifikation erzeugen lässt
+- ein zweiter Workflow, der jeden Tag läuft
+
+Nichts aus Lektion 1 und 2 wird geändert. Alles Neue kommt in neuen Dateien und neuen Tabellen
+dazu.
+
+## Der Fall
+
+Die Verkehrsbetriebe Luzern betreiben die Busse in und um Luzern. Fällt in ihrem Gebiet ein Zug
+aus, suchen die Fahrgäste an der Bus-Haltestelle neben dem Bahnhof eine andere Verbindung.
+Jemand bei den vbl muss dann wissen, ob die Störung das eigene Gebiet betrifft und ob
+Ersatzverkehr zu prüfen ist. Die Pipeline beantwortet das für jede Meldung der SBB mit einer
+von drei Stufen und einem Satz Begründung.
+
+![Drei Meldungen der SBB aus dem Oktober 2026 und ihre Stufe](img/lektion-3-fall-lage.svg)
+
+Das Gebiet besteht hier aus neun Bahnhöfen, neben denen eine Bus-Haltestelle der vbl liegt. Sie
+stehen in der Seed-Tabelle `vbl_bahnhoefe`, die ein Mensch pflegt (Schritt 5). Die Stufe steht
+in der Spalte `decision`:
+
+| Stufe | Wann | Was das für die vbl heisst | Oktober 2026 |
+|---|---|---|---|
+| `Ersatzverkehr prüfen` | Ein Bahnhof aus dem Gebiet liegt im gestörten Abschnitt, Züge fallen aus, und die Störung dauert mindestens 30 Minuten. | Im Gebiet fahren keine Züge. Jemand prüft, ob es Ersatzbusse braucht. | 4 Meldungen |
+| `Planungshinweis` | Die Störung dauert mindestens 30 Minuten und liegt ausserhalb des Gebiets, auf einer Bahnlinie, die im Gebiet endet. Oder ein Bahnhof aus dem Gebiet liegt im Abschnitt, aber die Auswirkung ist weder Ausfall noch Ersatzverkehr. | Züge kommen in Luzern verspätet oder gar nicht an. Das ist ein Hinweis für die Planung. | 13 Meldungen |
+| `keine` | Kein Bahnhof aus dem Gebiet ist Teil des Abschnitts oder Ende der Bahnlinie, oder die Störung dauert weniger als 30 Minuten. | Es ist nichts zu tun. | 2 Meldungen |
+
+Im Oktober 2026 veröffentlichten die SBB 321 Meldungen. 19 davon sind Störungen, die einen
+Bahnhof aus dem Gebiet nennen. Nur diese 19 liest das Sprachmodell.
+
+Die zweite Grafik folgt einer dieser Meldungen vom Text bis zur Stufe:
+
+![Von der Meldung Meggen - Immensee zur Entscheidung](img/lektion-3-fall-weg.svg)
+
+Für eine Stufe braucht die Regel vier Angaben. Nur die erste kommt vom Sprachmodell:
+
+| Was die Regel wissen muss | Am Beispiel Meggen - Immensee | Woher es kommt | Schritt |
+|---|---|---|---|
+| wo, was und wie lange | Ausfall zwischen Meggen und Immensee, 04:32 bis 07:30 | Das Sprachmodell liest es aus dem Text. | 4, 6 |
+| welche Bus-Haltestelle zum Bahnhof gehört | Meggen gehört zu `Meggen, Kreuz` | Seed-Tabelle, von einem Menschen gepflegt | 5 |
+| welche Buslinien dort halten | 24, 25, 27 und N3 | Fahrplan aus Lektion 1 und 2 | 6 |
+| welche Stufe daraus folgt | Bahnhof im Abschnitt, 178 Minuten, Ausfall: `Ersatzverkehr prüfen` | Regel in SQL | 6, 8a |
+
+Die Farben in `reason` zeigen, aus welcher Quelle jeder Teil der Begründung stammt.
 
 ## Die Karte
 
@@ -32,7 +85,7 @@ Tabellen, und hängt sich an das, was schon da ist.
 flowchart LR
   subgraph R["Repo: lesen, erzeugen"]
     A1["alerts/main.py<br/>lesen · Schritt 2"]
-    A2["transform/SPEC-ALERTS.md → drei Modelle<br/>erzeugt mit Claude Code · Schritt 6"]
+    A2["transform/SPEC-ALERTS.md → fünf dbt-Modelle<br/>erzeugt mit Claude Code · Schritt 6"]
     A3["seeds/vbl_bahnhoefe.csv<br/>Bahnhof → Bus-Haltestelle · Schritt 5"]
     A4["pipeline/workflow-alerts.yaml<br/>Schritt 9"]
   end
@@ -40,8 +93,8 @@ flowchart LR
     J["Cloud-Run-Job ingest-alerts<br/>ingest-sa · Schritt 3"]
     RA["raw.alerts<br/>eine Partition pro Tag"]
     C["Verbindung vertex-ai → Gemini<br/>Schritt 4"]
-    T["Cloud-Run-Job transform-gtfs<br/>neu deployed · Schritt 7"]
-    M["staging.stg_alerts<br/>intermediate.int_alerts_extracted<br/>marts.alert_decisions · Schritt 8"]
+    T["Cloud-Run-Job transform-gtfs<br/>neu deployt · Schritt 7"]
+    M["staging.stg_alerts<br/>intermediate.int_alerts_extracted<br/>marts.alert_decisions · Schritt 7, 8a, 8b"]
     W["Workflow alerts-pipeline<br/>Ingest → Transform · Schritt 9"]
     SC["Scheduler täglich 06:00<br/>Schritt 9"]
   end
@@ -59,11 +112,11 @@ flowchart LR
 
 ## Bevor es losgeht
 
-Voraussetzung ist Lektion 2: `transform/` enthält dein dbt-Projekt, der Job `transform-gtfs`
-läuft, `marts.trips_per_route_day` existiert, und `workflow-sa`, `scheduler-sa` und der Alarm
-sind da. Welche Fahrplan-Version in `raw` liegt, spielt heute keine Rolle, es ist die neueste.
-Wer Lektion 1 und 2 nicht gemacht hat: [SCHNELLSTART.md](SCHNELLSTART.md) stellt diesen
-Stand in einer Stunde her.
+Voraussetzung ist der Stand nach Lektion 2: `transform/` enthält dein dbt-Projekt, der Job
+`transform-gtfs` läuft, `marts.trips_per_route_day` existiert, und `workflow-sa`,
+`scheduler-sa` und der Alarm sind eingerichtet. Welche Version des Fahrplans in `raw` liegt,
+spielt heute keine Rolle. Die dbt-Modelle nehmen die neueste. Wer Lektion 1 und 2 nicht gemacht
+hat, stellt den Stand mit [SCHNELLSTART.md](SCHNELLSTART.md) in einer Stunde her.
 
 Im Terminal, im Ordner `daeng-hs26-gcp`:
 
@@ -74,35 +127,61 @@ gcloud auth application-default login
 claude
 ```
 
-Das Repo hat neue Dateien (`alerts/`, `transform/SPEC-ALERTS.md`, `referenz/transform-alerts/`,
-`pipeline/workflow-alerts.yaml`) und neue Zeilen in `CLAUDE.md`. Dein eigenes
-`transform/` bleibt vom `git pull` unberührt, die neuen Dateien heissen anders als deine.
-Claude Code neu starten, damit es die neuen Regeln liest.
+Das Repo hat neue Dateien (`alerts/`, `transform/SPEC-ALERTS.md`,
+`referenz/transform-alerts/`, `pipeline/workflow-alerts.yaml`) und neue Zeilen in `CLAUDE.md`.
+Dein eigenes `transform/` bleibt vom `git pull` unberührt, weil die neuen Dateien anders
+heissen als deine. Starte Claude Code neu, damit es die neuen Regeln liest.
 
-Wie in Lektion 2 nennen die Prompts nie eine Projekt-ID. Prüfe, dass dein Projekt aktiv ist:
+Wie in Lektion 2 nennen die Prompts keine Projekt-ID. Prüfe, dass dein Projekt aktiv ist:
 
 ```bash
 gcloud config get-value project
 ```
 
-Wie bisher: Prompt einfügen, jeden Befehl lesen und mit der Liste vergleichen, freigeben, in
-der Console nachschauen.
+### So ist jeder Schritt aufgebaut
+
+| Block | Was er dir sagt |
+|---|---|
+| **In diesem Schritt** | das Ziel, was du tust, und ob du warten musst |
+| **Prompt** | was du in Claude Code einfügst |
+| **Befehle** | die Liste zum Vergleichen: Diese Befehle sollte Claude Code ausführen |
+| **Im Output von Claude Code** | was vorkommen muss, was abweichen darf, und wann du stoppst |
+| **Selbst prüfen** | was du mit eigenen Augen siehst, bevor du weitergehst |
+| **Einordnung** | was der Schritt zeigt |
+
+Du arbeitest wie bisher: Prompt einfügen, jeden Befehl lesen und mit der Liste vergleichen,
+freigeben. Claude Code fasst am Ende zusammen, was es getan hat, und eine Zusammenfassung
+kann falsch sein. Darum endet jeder Schritt mit **Selbst prüfen**.
+
+Alle Zahlen der Lektion gelten für den Oktober 2026. Dieser Monat ist vorbei, darum sind sie
+bei allen gleich.
 
 ---
 
 ## 1. Die zweite Quelle
 
-**Warum.** Der Fahrplan sagt, was fahren soll. Die Bahnverkehrsinformationen sagen, was
-gerade nicht fährt. Die SBB veröffentlichen sie auf data.sbb.ch als offene Daten, rund 500
-Meldungen pro Monat, alle fünf Minuten aktualisiert, ohne Schlüssel. Es ist dieselbe Quelle,
-aus der die Störungsmeldungen in der SBB-App kommen, nur als Tabelle.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** die Quelle kennen, bevor ein Job sie lädt: eine Meldung der SBB mit ihren zwölf
+>   Feldern.
+> - **Du machst:** eine Meldung mit `curl` holen und ihre Zeitangaben vergleichen, an zwei
+>   Tagen.
 
-Bevor ein Job sie lädt, schaust du eine Meldung an. Drei Dinge wirst du sehen, die später
-Arbeit machen: Der Text ist englisch. Die Zeiten tragen `+00:00`, sind aber Schweizer
-Lokalzeit. Und in `description` fehlen die Leerzeichen zwischen den Sätzen, weil dort im
-HTML ein `<br />` stand. Sauber getrennt ist der Text nur in `description_html`.
+Der Fahrplan sagt, was fahren soll. Die Bahnverkehrsinformationen sagen, was gerade nicht
+fährt. Die SBB veröffentlichen sie auf data.sbb.ch als offene Daten, ohne Schlüssel, und
+aktualisieren sie alle fünf Minuten. Im Oktober 2026 waren es 321 Meldungen in 544 Zeilen,
+weil jede Aktualisierung einer Meldung eine eigene Zeile ist. Aus derselben Quelle stammen die
+Störungsmeldungen in der SBB-App.
 
-Prompt 1:
+An einer einzigen Meldung siehst du drei Eigenheiten, die später Arbeit machen:
+
+| Eigenheit der Quelle | Woran du sie siehst | Folge für die Transformation |
+|---|---|---|
+| Der Text ist englisch. | `title`, `description` | Das Sprachmodell liest Englisch und liefert deutsche Kategorien (Schritt 4). |
+| `startdatetime` und `enddatetime` enden auf `+00:00`, enthalten aber Schweizer Lokalzeit. | `startdatetime` steht auf 04:32, wie die erste Zeit im Text. | Sie rechnet mit der Zeitzone Europe/Zurich. |
+| In `description` fehlen die Leerzeichen zwischen den Sätzen. | `07:30Interrupted train service` | Sie nimmt `description_html`. Dort steht an dieser Stelle `<br />`. |
+
+**Prompt 1: eine Meldung vom 27. Oktober**
 
 ```text
 Hole mit curl eine Meldung aus dem Dataset rail-traffic-information auf data.sbb.ch: der
@@ -113,7 +192,7 @@ je einem halben Satz. Schau dir dann startdatetime, published und die erste Zeit
 und sag mir, was dir auffällt.
 ```
 
-Befehl:
+**Befehle**
 
 ```bash
 curl -sS -G "https://data.sbb.ch/api/explore/v2.1/catalog/datasets/rail-traffic-information/exports/jsonl" \
@@ -121,56 +200,86 @@ curl -sS -G "https://data.sbb.ch/api/explore/v2.1/catalog/datasets/rail-traffic-
   --data-urlencode "order_by=published" | head -n 1
 ```
 
-Du siehst eine Zeile JSON mit zwölf Feldern: `title`, `link`, `description`, `published`,
-`cause` (immer null), `startdatetime`, `enddatetime`, `dailyvaliditybegin`,
-`dailyvalidityend`, `type` (2 ist eine Störung, 5 die Entwarnung), `author` (immer SBB),
-`description_html`. Es ist die früheste Meldung des Tages, "Interrupted service: Meggen -
-Immensee". Die Sortierung sorgt dafür, dass alle dieselbe Zeile sehen. Ohne sie liefert der
-Export die Zeilen in wechselnder Reihenfolge.
+**Im Output von Claude Code**
 
-Was Claude Code auffallen sollte: `startdatetime` steht auf 04:32 und endet auf `+00:00`.
-04:32 ist aber auch die erste Zeit im Text, also Schweizer Lokalzeit. `published` steht auf
-03:34. Wörtlich gelesen wäre die Meldung eine Stunde vor der Störung erschienen.
-`published` ist echtes UTC: 03:34 UTC ist 04:34 in der Schweiz, zwei Minuten nach Beginn.
-Im Winter beträgt der Unterschied eine Stunde, im Sommer zwei. Beides stimmt, nur die
-Zeitzone am einen Feld ist falsch. Solche Dinge merkt man sich, bevor man den Job schreibt,
-nicht danach.
+- **Muss vorkommen:** eine Zeile JSON mit zwölf Feldern. `title` ist
+  `Interrupted service: Meggen - Immensee`, `author` ist `SBB`, `cause` ist `null`.
+- **Muss vorkommen:** die Beobachtung zu den Zeiten. `startdatetime` steht auf 04:32 und endet
+  auf `+00:00`, die erste Zeit im Text ist ebenfalls 04:32, und `published` steht auf 03:34.
+- **Darf abweichen:** Claude Code bietet am Ende an, weiter zu prüfen, jedes Mal mit einer
+  anderen Frage. Geh nicht darauf ein und gib Prompt 2.
+- **Stopp, wenn:** Claude Code die Antwort in eine Datei schreiben will.
 
-Dazu kommt: In `description` steht `07:30Interrupted train service`, ohne Leerzeichen. In
-`description_html` steht an dieser Stelle `<br />`. Die Transformation nimmt darum später
-`description_html`.
+Die zwölf Felder:
 
-Claude Code bietet am Ende meist an, weiter zu prüfen, jedes Mal mit einer anderen Frage.
-Geh nicht darauf ein und gib immer denselben zweiten Prompt.
+| Feld | Inhalt |
+|---|---|
+| `title`, `link` | Titel der Meldung und Verweis auf die Seite der SBB |
+| `description`, `description_html` | der Text, einmal ohne und einmal mit HTML |
+| `published` | Zeit der Veröffentlichung, echtes UTC |
+| `startdatetime`, `enddatetime` | Beginn und Ende der Störung, Schweizer Lokalzeit mit dem Zusatz `+00:00` |
+| `dailyvaliditybegin`, `dailyvalidityend` | tägliche Gültigkeit |
+| `type` | `2` ist eine Störung, `5` die Entwarnung |
+| `cause` | immer `null` |
+| `author` | immer `SBB` |
 
-Prompt 2:
+Die Sortierung im Befehl sorgt dafür, dass alle dieselbe Zeile sehen, die früheste des Tages.
+Ohne `order_by` liefert der Export die Zeilen in wechselnder Reihenfolge.
+
+So sind die drei Zeiten zu lesen:
+
+| Angabe | Wert am 27. Oktober | Was es ist |
+|---|---|---|
+| `startdatetime` | 04:32, mit `+00:00` | Schweizer Lokalzeit. Der Zusatz `+00:00` ist falsch. |
+| erste Zeit im Text | 04:32 | Schweizer Lokalzeit |
+| `published` | 03:34, mit `+00:00` | echtes UTC. In der Schweiz war es 04:34. |
+
+Wörtlich gelesen wäre die Meldung eine Stunde vor der Störung erschienen. Richtig gelesen
+erschien sie zwei Minuten nach dem Beginn.
+
+**Prompt 2: ein zweiter Tag**
 
 ```text
 Prüf das an einem zweiten Tag: Hol mit demselben Befehl die früheste Meldung vom
 20. Oktober 2026 und vergleiche startdatetime, published und die erste Zeit im Text.
 ```
 
-Der Befehl ist derselbe, nur mit `2026-10-20` im Filter. Du siehst "Interrupted service:
-Rüti ZH - Rapperswil SG". Bis zum 24. Oktober galt Sommerzeit, dort sind es zwei Stunden:
-`published` steht auf 02:43, `startdatetime` auf 04:40. Darum rechnet die Transformation
-später mit der Zeitzone Europe/Zurich und nicht mit einer festen Stunde.
+Der Befehl ist derselbe, mit `2026-10-20` im Filter.
 
-Console: noch nichts.
+**Im Output von Claude Code**
 
-Checkpoint: eine JSON-Zeile mit zwölf Feldern, `author` ist `SBB`, `title` nennt Meggen -
-Immensee. Am 20. Oktober liegen `published` und `startdatetime` rund zwei Stunden
-auseinander.
+- **Muss vorkommen:** `title` ist `Interrupted service: Rüti ZH - Rapperswil SG`. `published`
+  steht auf 02:43, `startdatetime` auf 04:40. Die beiden liegen rund zwei Stunden auseinander.
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] In der Ausgabe von Prompt 1 steht eine JSON-Zeile mit zwölf Feldern, und `title` nennt
+>   Meggen - Immensee.
+> - [ ] Suche in `description` die Stelle `07:30Interrupted`. Zwischen der Zeit und dem Satz
+>   fehlt das Leerzeichen.
+> - [ ] In der Ausgabe von Prompt 2 liegen `published` und `startdatetime` rund zwei Stunden
+>   auseinander.
+
+**Einordnung**
+
+Bis zum 24. Oktober 2026 galt Sommerzeit. Darum beträgt der Abstand am 20. Oktober zwei Stunden
+und am 27. Oktober eine. Eine feste Stunde abzuziehen wäre also falsch. Die Transformation
+liest `startdatetime` ohne den Zusatz und hängt die Zeitzone Europe/Zurich an.
 
 ---
 
 ## 2. Den Job lesen
 
-**Warum.** Der zweite Ingest-Job ist fertig geschrieben, wie der erste in Lektion 1. Du liest
-ihn, weil er sich an drei Stellen vom ersten unterscheidet, und die drei Stellen sind der
-Unterschied zwischen einer Quelle, die alle paar Tage eine Version liefert, und einer, die
-laufend Meldungen liefert.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** wissen, worin sich der zweite Ingest-Job vom ersten unterscheidet.
+> - **Du machst:** `alerts/main.py` mit Claude Code lesen. Du änderst nichts.
 
-Prompt:
+Der Job liegt fertig im Repo, wie der erste in Lektion 1. Die beiden Quellen liefern
+unterschiedlich: Der Fahrplan kommt alle paar Tage als ganze Version, die Meldungen kommen
+laufend. Daraus folgen die Unterschiede, nach denen der Prompt fragt.
+
+**Prompt**
 
 ```text
 Lies alerts/main.py und alerts/SPEC.md. Erkläre mir die vier Schritte in je einem Satz.
@@ -179,42 +288,60 @@ Fenster bestimmt wird, was eine Partition ist, und was bei einem zweiten Lauf de
 Tages passiert. Ändere nichts.
 ```
 
-Was Claude Code nennen sollte: Der Job holt pro Tag eine Datei, weil der Publisher nur
-Tagesfilter erlaubt, und schreibt pro Tag eine Partition. Der Grund für den Tagesfilter
-steht im Code: `published` sieht aus wie ein Zeitstempel, ist beim Publisher aber ein
-Textfeld. "Alles seit gestern" lässt sich darum nicht abfragen, "alles von diesem Tag"
-schon. Darum steht in Schritt 1 `startswith` im Filter. Ohne Angabe nimmt der Job heute
-und die zwei Tage davor, absichtlich überlappend, damit ein ausgefallener Tag nachgeholt
-wird. Und weil jede Partition ersetzt statt ergänzt wird, erzeugt die Überlappung keine
-Duplikate. Das ist dasselbe Muster wie bei den Versionen in Lektion 1, nur mit Tagen statt
-Versionen.
+**Im Output von Claude Code**
 
-Was der Job nicht tut: Er dedupliziert nicht. Eine Meldung, die der Publisher dreimal
-nachgeführt hat, liegt dreimal in `raw.alerts`. Das ist richtig so, die Rohschicht hält fest,
-was kam. Aufräumen ist Aufgabe der Transformation, in Schritt 6.
+| Frage | Das sollte Claude Code nennen |
+|---|---|
+| die vier Schritte | das Fenster bestimmen, pro Tag die Meldungen holen, das Original im Bucket ablegen, nach BigQuery laden |
+| wie das Fenster bestimmt wird | Ohne Angabe sind es heute und die zwei Tage davor. `FROM_DATE` und `TO_DATE` setzen ein anderes Fenster. |
+| was eine Partition ist | ein Tag der Veröffentlichung. In `ingest/main.py` war es eine Version des Fahrplans. |
+| was bei einem zweiten Lauf desselben Tages passiert | Der Job ersetzt die Partition dieses Tages. Es entstehen keine Duplikate. |
 
-Und für einen Tag ohne Meldungen schreibt er nichts, weder Datei noch Partition. Liefert
-der Publisher einen alten Tag später nicht mehr, bleibt darum stehen, was schon da ist, im
-Bucket und in BigQuery.
+- **Stopp, wenn:** Claude Code eine Datei ändern will.
 
-Console: noch nichts.
+Die Gründe hinter dem Aufbau des Jobs:
 
-Checkpoint: Claude Code hat die Tagespartition, die Überlappung und das Ersetzen genannt.
+| Entscheidung im Job | Grund |
+|---|---|
+| eine Anfrage pro Tag, mit `startswith` im Filter | `published` sieht aus wie ein Zeitstempel, ist beim Publisher aber ein Textfeld. "Alles seit gestern" lässt sich darum nicht abfragen, "alles von diesem Tag" schon. |
+| drei Tage pro Lauf, mit Überlappung | Fällt ein Lauf aus, holt der nächste den Tag nach. |
+| jede Partition wird ersetzt und nicht ergänzt | Die Überlappung erzeugt so keine Duplikate. Das Muster ist dasselbe wie bei den Versionen in Lektion 1, mit Tagen statt Versionen. |
+| keine Deduplizierung | Eine Meldung, die der Publisher dreimal nachgeführt hat, liegt dreimal in `raw.alerts`. Die Rohschicht hält fest, was kam. Die Transformation räumt in Schritt 6 auf. |
+| ein Tag ohne Meldungen schreibt nichts | Liefert der Publisher einen alten Tag später nicht mehr, bleiben Datei und Partition stehen, im Bucket und in BigQuery. |
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] Claude Code hat die Partition pro Tag, die Überlappung von drei Tagen und das Ersetzen
+>   genannt.
+> - [ ] Öffne `alerts/main.py` und suche `WRITE_TRUNCATE`. Der Kommentar sagt, dass ein zweiter
+>   Lauf desselben Tages genau diese Partition ersetzt.
 
 ---
 
 ## 3. Deployen und laden
 
-**Warum.** Dasselbe Muster wie in Lektion 1, mit einem Unterschied: Der Job braucht keine
-neue Identität. `ingest-sa` darf in den Bucket schreiben und in `raw` laden, mehr braucht
-auch dieser Job nicht. Eine Identität pro Aufgabe, nicht pro Job.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der Oktober 2026 liegt in `raw.alerts`, 544 Zeilen in 30 Partitionen.
+> - **Du machst:** `alerts/` als Cloud-Run-Job `ingest-alerts` deployen und den Job einmal für
+>   den ganzen Oktober starten.
+> - **Wartezeit:** der Build, wie in Lektion 1 zwei bis drei Minuten, und danach der Lauf über
+>   31 Tage.
 
-Der erste Lauf lädt den ganzen Oktober 2026. Das ist das Fenster, auf dem der Rest der
-Lektion rechnet, bei allen dasselbe, damit die Zahlen vergleichbar sind. Das Fenster gibst du
-dem Job beim Start mit, ohne ihn zu ändern. Ohne Angabe lädt er die letzten drei Tage, das ist
-sein Betriebsmodus ab Schritt 9.
+Der Job braucht keine neue Identität. `ingest-sa` darf in den Bucket schreiben und in `raw`
+laden, und mehr braucht auch dieser Job nicht. Eine Identität gehört zu einer Aufgabe und
+nicht zu einem Job.
 
-Prompt:
+Der erste Lauf lädt den ganzen Oktober 2026. Mit diesem Monat rechnet der Rest der Lektion.
+
+| Start des Jobs | Fenster | Wann |
+|---|---|---|
+| mit `FROM_DATE` und `TO_DATE` | 1. bis 31. Oktober 2026 | einmal, in diesem Schritt |
+| ohne Angabe | heute und die zwei Tage davor | jeden Tag, ab Schritt 9 |
+
+Das Fenster gibst du nur dieser einen Execution mit. Der Job selbst bleibt unverändert.
+
+**Prompt**
 
 ```text
 Deploye alerts/ als Cloud-Run-Job ingest-alerts in europe-west6, gebaut aus dem Quellcode
@@ -224,7 +351,7 @@ und TO_DATE=2026-10-31 nur für diese Execution, nicht als Änderung am Job, und
 Ende. Zeige mir die erste und die letzten fünf Zeilen des Logs.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 gcloud run jobs deploy ingest-alerts --source alerts --region europe-west6 \
@@ -235,10 +362,9 @@ gcloud run jobs execute ingest-alerts --region europe-west6 --wait \
   --update-env-vars FROM_DATE=2026-10-01,TO_DATE=2026-10-31
 ```
 
-Beim Deploy kann der Auto-Modus den Befehl sperren, wie in Lektion 2. Lies ihn, vergleiche
-ihn mit dem oben, und führ ihn mit der `!`-Zeile aus, die Claude Code anbietet.
+**Im Output von Claude Code**
 
-Im Log, nach dem Build:
+Im Log stehen nach dem Build diese Zeilen:
 
 ```text
 Quelle https://data.sbb.ch/api/explore/v2.1/catalog/datasets/rail-traffic-information/exports/jsonl, Tage 2026-10-01 bis 2026-10-31
@@ -248,39 +374,51 @@ alerts$20261001  13 Zeilen
 Fertig: 31 Tage, 544 Zeilen in daeng-KÜRZEL-XXXX.raw.alerts
 ```
 
-Console: [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) zeigt zwei Jobs,
-`ingest-gtfs` und `ingest-alerts`. [Cloud Storage](https://console.cloud.google.com/storage/browser)
-→ `<projekt-id>-raw` → `raw/alerts/`: ein Ordner pro Tag mit Meldungen, je eine Datei.
-[BigQuery](https://console.cloud.google.com/bigquery) → `raw` → `alerts` → Details: die
-Tabelle ist nach Tag partitioniert, ein paar hundert Zeilen, alle Spalten STRING.
+- **Muss vorkommen:** die letzte Zeile `Fertig: 31 Tage, 544 Zeilen`.
+- **Muss vorkommen:** für den 31. Oktober eine Zeile mit
+  `0 Zeilen, nichts abgelegt, nichts geladen`. An diesem Tag gab es keine Meldung.
+- **Darf abweichen:** Der Auto-Modus sperrt den Deploy, wie in Lektion 2. Lies den Befehl,
+  vergleiche ihn mit der Liste und führe ihn mit der `!`-Zeile aus, die Claude Code anbietet.
+- **Stopp, wenn:** Claude Code die beiden Variablen mit `gcloud run jobs update` am Job selbst
+  setzen will. Der Job würde dann jeden Tag den Oktober laden.
 
-Im Bucket sind es 30 Ordner und in BigQuery 30 Partitionen, nicht 31: Am 31. Oktober gab
-es keine Meldung, und für einen Tag ohne Meldungen schreibt der Job nichts (`0 Zeilen` im
-Log).
-
-Checkpoint: `Fertig: 31 Tage, 544 Zeilen`. Die Zahl ist bei allen gleich, der Oktober ist
-vorbei.
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs): zwei Jobs,
+>   `ingest-gtfs` und `ingest-alerts`.
+> - [ ] [Cloud Storage](https://console.cloud.google.com/storage/browser) →
+>   `daeng-KÜRZEL-XXXX-raw` → `raw/alerts/`: 30 Ordner, einer pro Tag mit Meldungen, je eine
+>   Datei. Der 31. Oktober fehlt, weil der Job für einen Tag ohne Meldungen nichts schreibt.
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `raw` → `alerts` → Details:
+>   nach Tag partitioniert, 544 Zeilen, 30 Partitionen, alle Spalten STRING.
 
 ---
 
-## 4. Das Modell einmal von Hand
+## 4. Das Sprachmodell einmal von Hand
 
-**Warum.** Bevor das Modell in die Pipeline kommt, rufst du es einmal selbst auf, aus SQL,
-auf eine einzige Meldung. Drei Dinge wirst du dabei sehen. Erstens: Es ist eine Funktion.
-`AI.GENERATE` nimmt Text und gibt Spalten zurück, mit Typen, die du vorgibst, wie jede andere
-Funktion in einer Abfrage. Zweitens: Wo es rechnet. Die Daten liegen in Zürich, Gemini gibt
-es in Zürich nicht, also geht der Text in die EU und die Antwort kommt zurück, und du
-bestimmst mit der Adresse, dass es die EU ist und nicht irgendwo. Drittens: Zweimal dasselbe
-fragen gibt nicht immer zweimal dasselbe. Das ist der Grund für die wichtigste Entscheidung in
-Schritt 6.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** das Sprachmodell einmal selbst aufrufen, aus SQL, auf eine einzige Meldung.
+> - **Du machst:** eine Verbindung von BigQuery zu Gemini anlegen und `AI.GENERATE` zweimal
+>   auf die Meldung aus Meggen anwenden.
+> - **Wartezeit:** Die Rolle der Verbindung gilt nach zwei bis drei Minuten.
 
-**Was eine Verbindung ist.** BigQuery ruft Gemini nicht selbst auf. Es braucht eine
-Verbindung, ein Objekt in BigQuery, das eine eigene Identität hat, einen Service-Account, den
-Google anlegt. Dieser Account bekommt das Recht, Modelle aufzurufen. Deine Abfrage sagt dann
-nur: nimm diese Verbindung. So wie `transform-sa` die Identität des Jobs ist, ist der Account
-der Verbindung die Identität des Modellaufrufs.
+| Was der Schritt zeigt | Woran du es siehst |
+|---|---|
+| Das Sprachmodell ist eine Funktion. | `AI.GENERATE` nimmt Text und gibt Spalten zurück, mit den Typen aus dem `output_schema`. |
+| Es rechnet in der EU. | Die Daten liegen in Zürich, und Gemini gibt es dort nicht. Der `endpoint` nennt darum `locations/eu`. |
+| Zwei Aufrufe liefern nicht immer dasselbe. | `end` ist 07:30 oder 06:00. Darum liest die Pipeline jede Meldung nur einmal, siehe Schritt 6. |
 
-Prompt 1:
+BigQuery ruft Gemini nicht selbst auf. Es braucht dafür eine Verbindung. Das ist ein Objekt in
+BigQuery mit einer eigenen Identität, einem Service-Account, den Google anlegt. Deine Abfrage
+nennt nur die Verbindung. Damit sind zwei Identitäten beteiligt:
+
+| Identität | Was sie tut | Rolle |
+|---|---|---|
+| Service-Account der Verbindung `vertex-ai` | ruft Gemini auf | Agent Platform User, in diesem Schritt |
+| `transform-sa` | führt dbt aus und benutzt dabei die Verbindung | BigQuery Connection User, in Schritt 7 |
+
+**Prompt 1: die Verbindung**
 
 ```text
 Aktiviere die APIs bigqueryconnection und aiplatform. Lege in BigQuery eine Verbindung
@@ -290,7 +428,7 @@ Verbindung bekommen hat, und gib ihm auf dem Projekt die Rolle Agent Platform Us
 braucht, bis es gilt.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 gcloud services enable bigqueryconnection.googleapis.com aiplatform.googleapis.com
@@ -304,18 +442,25 @@ gcloud projects add-iam-policy-binding daeng-KÜRZEL-XXXX \
   --role="roles/aiplatform.user"
 ```
 
-Der Service-Account der Verbindung heisst `bqcx-<projektnummer>-<vier zeichen>@gcp-sa-bigquery-condel.iam.gserviceaccount.com`.
-Du hast ihn nicht angelegt, Google hat das beim Anlegen der Verbindung getan. Die beiden APIs
-sind oft schon aktiv, dann ist der erste Befehl ohne Wirkung, das ist in Ordnung.
+**Im Output von Claude Code**
 
-Console: [BigQuery](https://console.cloud.google.com/bigquery) → im Explorer dein Projekt
-aufklappen → "Verbindungen" (englisch "Connections") → `vertex-ai`. Dort stehen der Typ,
-die Region und der Service-Account der Verbindung. In
-[IAM](https://console.cloud.google.com/iam-admin/iam) hat dieser Account die Rolle Agent
-Platform User. Schau jetzt nach, das Recht braucht ohnehin zwei bis drei Minuten, bis es
-gilt.
+- **Muss vorkommen:** der Service-Account der Verbindung. Du hast ihn nicht angelegt, Google
+  hat das beim Anlegen der Verbindung getan. Er heisst
+  `bqcx-PROJEKTNUMMER-xxxx@gcp-sa-bigquery-condel.iam.gserviceaccount.com`.
+- **Muss vorkommen:** genau eine Rolle für diesen Service-Account, `roles/aiplatform.user`,
+  und der Hinweis auf die zwei bis drei Minuten.
+- **Darf abweichen:** Die beiden APIs sind oft schon aktiv. Dann ändert der erste Befehl
+  nichts.
+- **Stopp, wenn:** Claude Code eine weitere Rolle vergibt oder die Rolle einem anderen Konto
+  gibt.
 
-Prompt 2:
+**Während du wartest:** Die Rolle gilt nach zwei bis drei Minuten. Öffne in dieser Zeit
+[BigQuery](https://console.cloud.google.com/bigquery) → im Explorer dein Projekt aufklappen →
+Verbindungen (englisch Connections) → `vertex-ai`. Dort stehen der Typ, die Region und der
+Service-Account der Verbindung. In [IAM](https://console.cloud.google.com/iam-admin/iam) hat
+dieser Service-Account die Rolle Agent Platform User.
+
+**Prompt 2: der Aufruf**
 
 ```text
 Nimm aus raw.alerts eine Störungsmeldung (type 2) aus dem Oktober 2026, deren Titel Meggen
@@ -333,17 +478,17 @@ Mal aus, ohne Ergebniscache (bq query --nouse_cache), und sag mir, ob sich etwas
 unterscheidet.
 ```
 
-Was die Abfrage tut, an der Meldung aus Meggen: Links steht die Meldung als JSON, wie du
-sie aus Schritt 1 kennst. Rechts steht die Zeile, die `AI.GENERATE` daraus macht. Gleiche
-Nummer und Farbe heisst: Diese Stelle im Text wird zu dieser Spalte.
+Die Grafik zeigt, was die Abfrage mit der Meldung aus Meggen macht. Links steht die Meldung
+als JSON, wie du sie aus Schritt 1 kennst. Rechts steht die Zeile, die `AI.GENERATE` daraus
+macht. Gleiche Nummer und Farbe verbinden eine Stelle im Text mit ihrer Spalte.
 
 ![Was AI.GENERATE mit der Meldung aus Meggen macht](img/lektion-3-schritt-4.svg)
 
-Von den zwölf Feldern gehen nur `title` und `description_html` an das Modell. Die
-Spaltennamen, die Typen und die erlaubten Werte kommen aus dem `output_schema`, nicht aus
+Von den zwölf Feldern gehen nur `title` und `description_html` an das Sprachmodell. Die
+Spaltennamen, die Typen und die erlaubten Werte kommen aus dem `output_schema` und nicht aus
 dem Text.
 
-Die Abfrage, die Claude Code daraus baut, sieht im Kern so aus:
+**Abfrage** (zum Vergleichen, im Kern)
 
 ```sql
 SELECT
@@ -368,48 +513,77 @@ UNNEST([AI.GENERATE(
 )]) AS g
 ```
 
-Der Aufruf dauert etwa 15 Sekunden. Kommt stattdessen `does not have the permission to
-access or use the endpoint`, schon beim Dry run, gilt das Recht aus Prompt 1 noch nicht.
-Das dauert zwei bis drei Minuten, dann nochmals.
+**Im Output von Claude Code**
 
-Erwartet: eine Zeile. `cause` ist `Bauarbeiten` (der Text sagt "exceptional construction
-work"), `effect` `Ausfall`, `section_from` `Meggen`, `section_to` `Immensee`, `begin`
-`2026-10-27 04:32:00`, `severity` 3, `status` leer. Das Modell hat englischen Text gelesen
-und deutsche Kategorien geliefert, weil das Schema sie so vorgibt. Beim zweiten Aufruf ist
-meist alles gleich, manchmal nicht: `end` kann zwischen der Zeit im Kopf der Meldung
-(07:30) und der Zeit nach "lasts until approx." (06:00) wechseln, `effect` zwischen
-`Ausfall` und `Ersatzverkehr`. Temperatur 0 heisst wenig Zufall, nicht keiner.
+| Spalte | Erwarteter Wert | Bemerkung |
+|---|---|---|
+| `cause` | `Bauarbeiten` | Der Text sagt "exceptional construction work". |
+| `effect` | `Ausfall` | im zweiten Aufruf manchmal `Ersatzverkehr` |
+| `section_from`, `section_to` | `Meggen`, `Immensee` | |
+| `begin` | `2026-10-27 04:32:00` | |
+| `end` | `2026-10-27 07:30:00` | manchmal `06:00:00`, die Zeit nach "lasts until approx." |
+| `severity` | `3` | |
+| `status` | leer | Der Aufruf ist gelungen. |
 
-Darum `--nouse_cache`: Ohne diese Option beantwortet BigQuery die zweite, identische
-Abfrage aus seinem Ergebniscache, in Millisekunden und garantiert gleich. Das Modell wäre
-gar nicht gefragt worden. Der Cache ist im Betrieb nützlich, hier würde er genau das
-verstecken, was du sehen willst.
+- **Muss vorkommen:** ein Dry run vor der Abfrage, danach eine Zeile mit diesen Spalten. Der
+  Aufruf dauert etwa 15 Sekunden.
+- **Darf abweichen:** Der zweite Aufruf liefert meist dasselbe wie der erste. Manchmal
+  wechselt `end` zwischen 07:30 und 06:00 oder `effect` zwischen `Ausfall` und
+  `Ersatzverkehr`.
+- **Darf abweichen:** Schon der Dry run meldet
+  `does not have the permission to access or use the endpoint`. Dann gilt die Rolle aus
+  Prompt 1 noch nicht. Warte zwei bis drei Minuten und lass die Abfrage wiederholen.
+- **Stopp, wenn:** Claude Code ein `CREATE MODEL` vorschlägt, ein anderes Sprachmodell als
+  `gemini-3.8-flash` nimmt oder den zweiten Aufruf ohne `--nouse_cache` ausführt.
 
-Console: nichts Neues, die Verbindung und die Rolle hast du nach Prompt 1 gesehen.
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] Im Ergebnis steht eine Zeile mit typisierten Spalten, und `status` ist leer.
+> - [ ] Der zweite Aufruf lief mit `--nouse_cache` und brauchte wieder mehrere Sekunden.
+> - [ ] Du hast `end` und `effect` aus beiden Aufrufen selbst verglichen.
 
-Checkpoint: eine Zeile mit typisierten Spalten, `status` leer.
+**Einordnung**
+
+Das Sprachmodell hat englischen Text gelesen und deutsche Kategorien geliefert, weil das
+Schema sie vorgibt. Temperatur 0 bedeutet wenig Zufall und nicht keinen. Darum kann der zweite
+Aufruf ein anderes Ende liefern als der erste.
+
+<details>
+<summary>Warum <code>--nouse_cache</code>?</summary>
+
+Ohne diese Option beantwortet BigQuery die zweite, identische Abfrage aus seinem
+Ergebniscache, in Millisekunden und mit demselben Ergebnis. Das Sprachmodell würde nicht
+aufgerufen. Im Betrieb ist der Cache nützlich. Hier würde er die Schwankung verdecken, die du
+sehen willst.
+
+</details>
 
 ---
 
 ## 5. Die Brücke zum Fahrplan
 
-**Warum.** Die Meldung sagt "Luzern". Der Fahrplan der Verkehrsbetriebe Luzern kennt kein
-"Luzern", er kennt "Luzern, Bahnhof", die Bus-Haltestelle vor dem Bahnhof, in GTFS eine
-eigene Station, sechzig Meter neben der anderen. Irgendwo muss stehen, welcher Bahnhof zu
-welcher Haltestelle gehört. Das ist Fachwissen, und Fachwissen kommt nicht vom Modell. Es
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** wissen, woher die Seed-Tabelle `vbl_bahnhoefe` kommt und warum ein Mensch sie
+>   pflegt.
+> - **Du machst:** die neun Zeilen der Datei mit einer Abstandsabfrage auf `raw.stops`
+>   vergleichen und die Datei nach `transform/seeds/` kopieren.
+
+Die Meldung nennt den Bahnhof `Luzern`. Der Fahrplan der vbl kennt nur die Bus-Haltestelle
+`Luzern, Bahnhof`. In GTFS sind das zwei Stationen, 64 Meter voneinander entfernt. Welcher
+Bahnhof zu welcher Haltestelle gehört, ist Fachwissen. Es kommt nicht vom Sprachmodell. Es
 steht in einer Tabelle, die ein Mensch pflegt.
 
-Die Tabelle ist eine CSV-Datei im Repo, `vbl_bahnhoefe.csv`, neun Zeilen, Spalten `bahnhof`
-und `bushalt`. dbt nennt so etwas einen Seed: eine kleine Tabelle, die aus einer Datei kommt
-statt aus einer Quelle, versioniert wie Code. Wer einen Bahnhof dazunimmt, ändert die Datei,
-und die Änderung hat einen Autor und ein Datum.
+Die Tabelle ist eine CSV-Datei im Repo, `vbl_bahnhoefe.csv`, mit neun Zeilen und den Spalten
+`bahnhof` und `bushalt`. dbt nennt so etwas einen Seed: eine kleine Tabelle, die aus einer
+Datei kommt und nicht aus einer Quelle. Sie ist versioniert wie Code. Wer einen Bahnhof
+dazunimmt, ändert die Datei, und die Änderung hat einen Autor und ein Datum.
 
-Entworfen wurde die Datei mit einer Abfrage, nicht von Hand: Für jeden Bahnhof die
-Haltestellen im Umkreis von 200 Metern, aus den Koordinaten in `raw.stops`. Die Abfrage
-schlägt vor, der Mensch wählt aus. Das schaust du dir an, damit du weisst, woher die neun
-Zeilen kommen.
+Entworfen wurde die Datei mit einer Abfrage: für jeden Bahnhof die Stationen im Umkreis von
+200 Metern, aus den Koordinaten in `raw.stops`. Diese Abfrage stellst du jetzt nach, damit du
+weisst, woher die neun Zeilen kommen.
 
-Prompt:
+**Prompt**
 
 ```text
 Lies referenz/transform-alerts/seeds/vbl_bahnhoefe.csv, nur diese Datei. Zeige mir dann mit
@@ -421,40 +595,74 @@ Vergleiche das Ergebnis mit der Spalte bushalt und sag mir, wo die Datei etwas a
 gewählt hat als den nächsten Nachbarn. Kopiere die Datei danach nach transform/seeds/.
 ```
 
-Wie die Abfrage rechnet, am Bahnhof Luzern Verkehrshaus: Die Datei enthält nur Namen. Wo
-der Bahnhof liegt, steht in `raw.stops`, dort findet ihn die Abfrage über den Namen. Dann
-nimmt sie alle Stationen im Umkreis von 200 Metern, misst die Luftlinie und ordnet nach
-Distanz. `ST_DISTANCE` und die anderen Funktionen sind in BigQuery eingebaut, es gibt
-nichts zu installieren.
+So rechnet die Abfrage, am Bahnhof Luzern Verkehrshaus:
 
-![Wie die Abfrage den nächsten Nachbarn eines Bahnhofs findet](img/lektion-3-schritt-5.svg)
+![Wie die Abfrage die nächste Station eines Bahnhofs findet](img/lektion-3-schritt-5.svg)
 
-Was du siehst: Um "Luzern" liegen zwei Stationen, "Luzern, Bahnhof" in 64 Metern und
-"Luzern Bahnhofquai" in 113, die Datei hat die nähere, dort halten die Busse. Bei "Luzern
-Verkehrshaus" ist der nächste Nachbar "Luzern, Brüelstrasse" in 155 Metern, die Datei hat
-aber "Luzern, Verkehrshaus/Lido" in 163 gewählt, die Haltestelle, die zum Bahnhof gehört,
-nicht die, die zufällig näher liegt. Ebikon und Emmenbrücke haben zwei und drei Nachbarn.
-Und "Rothenburg Station" hat zwei Nachbarn in 102 und 138 Metern, steht aber nicht in der
-Datei: An keinem von beiden hält eine Linie der Verkehrsbetriebe Luzern, das hat die Autorin
-der Datei nachgesehen. Die Abfrage hätte "nimm den nächsten" allein entscheiden können, mit
-Brüelstrasse und mit Rothenburg. Dann stünde die Regel im Code und die Begründung nirgends.
+| Was die Abfrage tut | In BigQuery | Erklärung |
+|---|---|---|
+| den Bahnhof finden | `bahnhof = stop_name` | Die Datei enthält nur Namen. Die Koordinaten stehen in `raw.stops`. |
+| nur Stationen nehmen | `location_type = '1'` | Die einzelnen Kanten einer Station fallen weg. |
+| einen Punkt bilden | `ST_GEOGPOINT(lon, lat)` | Aus zwei Zahlen wird ein Punkt. |
+| den Umkreis begrenzen | `ST_DWITHIN(a, b, 200)` | Es bleiben nur Paare im Umkreis von 200 Metern. |
+| die Distanz messen | `ST_DISTANCE(a, b)` | Luftlinie zwischen zwei Punkten, in Metern |
+| ordnen | `ROW_NUMBER()` | Rang pro Bahnhof. Rang 1 hat die nächste Station. |
 
-Console: noch nichts, die Datei liegt in deinem Repo.
+Diese Funktionen sind in BigQuery eingebaut. Du musst nichts installieren.
 
-Checkpoint: `transform/seeds/vbl_bahnhoefe.csv` existiert, neun Zeilen plus Kopfzeile.
+**Im Output von Claude Code**
+
+| Bahnhof | Nächste Station | In der Seed-Tabelle | Grund |
+|---|---|---|---|
+| Luzern | Luzern, Bahnhof, 64 m | Luzern, Bahnhof | die nächste Station. Dort halten die Busse. Luzern Bahnhofquai liegt 113 m entfernt. |
+| Luzern Verkehrshaus | Luzern, Brüelstrasse, 155 m | Luzern, Verkehrshaus/Lido, 163 m | die Haltestelle, die zum Bahnhof gehört |
+| Ebikon, Emmenbrücke | zwei und drei Stationen im Umkreis | Ebikon, Bahnhof und Emmenbrücke, Bahnhof | |
+| Rothenburg Station | zwei Stationen, 102 m und 138 m | fehlt | An keiner der beiden hält eine Buslinie der vbl. Das hat die Autorin der Seed-Tabelle nachgesehen. |
+
+- **Muss vorkommen:** ein Dry run vor der Abfrage, danach pro Bahnhof die Stationen im Umkreis
+  mit Distanz.
+- **Muss vorkommen:** der Hinweis, dass in der Seed-Tabelle bei Luzern Verkehrshaus nicht die
+  nächste Station steht, und dass Rothenburg Station darin fehlt.
+- **Darf abweichen:** Claude Code begrenzt den Umkreis mit `ST_DWITHIN` oder mit einer
+  Bedingung auf `ST_DISTANCE`. Beides ist richtig.
+- **Stopp, wenn:** Claude Code weitere Dateien aus `referenz/` liest oder den Inhalt der
+  Datei ändert, statt sie zu kopieren.
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] `transform/seeds/vbl_bahnhoefe.csv` existiert, mit neun Zeilen und einer Kopfzeile.
+> - [ ] In der Datei steht bei `Luzern Verkehrshaus` die Haltestelle
+>   `Luzern, Verkehrshaus/Lido`. `Rothenburg Station` kommt nicht vor.
+
+**Einordnung**
+
+Die Abfrage schlägt vor, ein Mensch wählt aus. Hätte die Abfrage allein entschieden und immer
+die nächste Station genommen, stünde bei Luzern Verkehrshaus die Brüelstrasse in der Tabelle,
+und Rothenburg wäre dabei. Die Regel stünde dann im Code, und die Begründung stünde nirgends.
 
 ---
 
-## 6. Die Modelle erzeugen
+## 6. Die dbt-Modelle erzeugen
 
-**Warum.** Jetzt kommt der Modellaufruf aus Schritt 4 in die Pipeline, und zwar als
-dbt-Modell neben den anderen. Das ist der Punkt der Lektion: Das Sprachmodell ist kein
-eigener Dienst mit eigener Oberfläche, es ist eine Stufe in derselben Transformation,
-gebaut vom selben Job, geprüft von denselben Tests.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der Aufruf aus Schritt 4 steht als dbt-Modell im Projekt, neben den dbt-Modellen
+>   aus Lektion 2.
+> - **Du machst:** Claude Code die Spezifikation `transform/SPEC-ALERTS.md` umsetzen lassen
+>   und im erzeugten Code sechs Stellen prüfen, bevor du dein OK gibst.
+> - **Wartezeit:** Claude Code braucht dafür einige Minuten.
 
-**Die drei Stufen, auf die Meldungen übersetzt.** Staging räumt auf, Intermediate rechnet,
-was indirekt in den Daten steht, der Mart beantwortet die Frage: Was bedeutet diese Störung
-für die Verkehrsbetriebe Luzern? Neu sind sechs Tabellen, drei aus Lektion 2 liefern zu.
+Das Sprachmodell ist kein eigener Dienst mit eigener Oberfläche. Es ist ein Teil derselben
+Transformation, gebaut vom selben Job und geprüft von denselben Tests. Die Transformation
+hat wie in Lektion 2 drei Teile, je ein Dataset:
+
+| Dataset | Aufgabe | Neue Tabellen |
+|---|---|---|
+| `staging` | räumt auf | `stg_alerts`: neueste Fassung, richtige Zeitzone, Text ohne HTML. `stg_stops`: die Haltestellen aus der Seed-Tabelle. `vbl_bahnhoefe`: die Seed-Tabelle. |
+| `intermediate` | rechnet, was in den Daten nur indirekt steht | `int_alerts_extracted`: Hier liest das Sprachmodell. `int_routes_per_stop`: welche Buslinie wo hält. |
+| `marts` | beantwortet die Frage | `alert_decisions`: eine Stufe pro Meldung, mit Begründung |
+
+Neu sind sechs Tabellen. Drei dbt-Modelle aus Lektion 2 liefern zu.
 
 ```mermaid
 flowchart LR
@@ -467,11 +675,11 @@ flowchart LR
   subgraph S["Staging: räumt auf"]
     SA["stg_alerts<br/>neueste Fassung, richtige<br/>Zeitzone, Text ohne HTML"]
     SEED["vbl_bahnhoefe<br/>Bahnhof und Haltestelle"]
-    SS["stg_stops<br/>Haltestellen aus der Datei"]
+    SS["stg_stops<br/>Haltestellen aus der Seed-Tabelle"]
   end
   subgraph I["Intermediate: rechnet"]
-    IE["int_alerts_extracted<br/>Fakten aus dem Text,<br/>hier liest das Modell"]
-    IR["int_routes_per_stop<br/>welche Linie hält wo"]
+    IE["int_alerts_extracted<br/>Fakten aus dem Text,<br/>hier liest das Sprachmodell"]
+    IR["int_routes_per_stop<br/>welche Buslinie hält wo"]
   end
   subgraph M["Mart: antwortet"]
     AD["alert_decisions<br/>eine Stufe pro Meldung,<br/>mit Begründung"]
@@ -480,6 +688,7 @@ flowchart LR
   L2B["aus Lektion 2:<br/>trips_per_route_day"]
   G(["Gemini über die<br/>Verbindung vertex-ai"])
   RA --> SA --> IE --> AD
+  SA --> AD
   CSV --> SEED --> SS
   RS --> SS --> IR --> AD
   RT --> IR
@@ -502,25 +711,22 @@ flowchart LR
   style M fill:none,stroke:#8c959f
 ```
 
-**Drei Entscheidungen, die Data Engineering sind und nicht KI.** Sie stehen in der
-Spezifikation, und du prüfst nachher, ob sie im Code gelandet sind.
+Drei Entscheidungen in diesen dbt-Modellen gehören zum Data Engineering und nicht zur KI. Sie
+stehen in der Spezifikation. Die Nummern in der Grafik verweisen auf die Tabelle darunter.
 
 ![Von den Rohzeilen zur Stufe, und wer wo entscheidet](img/lektion-3-schritt-6.svg)
 
-1. **Vorauswahl.** Das Modell liest nur Störungen, die einen Bahnhof aus der Seed-Tabelle
-   nennen. Das entscheidet eine Regel, nicht das Modell.
-2. **Einmal lesen.** Du hast in Schritt 4 gesehen, dass zwei Aufrufe nicht immer dasselbe
-   liefern. Würde die Pipeline bei jedem Lauf alles neu extrahieren, könnte sich eine
-   Entscheidung ändern, ohne dass sich die Welt geändert hat. Darum ist die Tabelle
-   inkrementell: Was drin ist, bleibt drin.
-3. **Regel in SQL.** Die Mindestdauer ist eine Variable. Wer sie ändern will, ändert eine
-   Zahl und begründet das, nicht einen Prompt.
+| Nr. | Entscheidung | Grund |
+|---|---|---|
+| 1 | **Vorauswahl.** Das Sprachmodell liest nur Störungen, die einen Bahnhof aus der Seed-Tabelle nennen. Das entscheidet eine Regel. | Alles andere kann das Gebiet der vbl nicht betreffen, und jeder Aufruf kostet Zeit und Geld. |
+| 2 | **Einmal lesen.** Die Tabelle `int_alerts_extracted` ist inkrementell. Was darin steht, bleibt. | Zwei Aufrufe liefern nicht immer dasselbe, siehe Schritt 4. Würde jeder Lauf alles neu lesen, könnte sich eine Stufe ändern, ohne dass sich an der Störung etwas geändert hat. |
+| 3 | **Regel in SQL.** Die Stufe vergibt ein `CASE`. Die Mindestdauer ist eine Variable. | Wer die Schwelle ändern will, ändert eine Zahl und begründet das. Einen Prompt ändert er dafür nicht. |
 
-**Was jetzt passiert.** `transform/SPEC-ALERTS.md` beschreibt die Modelle, Spalten und Tests.
-Claude Code ergänzt damit dein Projekt aus Lektion 2, ohne dessen Dateien zu ändern. Die
-Musterlösung liegt in `referenz/transform-alerts/`.
+`transform/SPEC-ALERTS.md` beschreibt die dbt-Modelle, die Spalten und die Tests. Claude Code
+ergänzt damit dein Projekt aus Lektion 2 und ändert keine seiner Dateien. Die Musterlösung
+liegt in `referenz/transform-alerts/`.
 
-Prompt:
+**Prompt**
 
 ```text
 Lies transform/SPEC-ALERTS.md und setze sie vollständig in transform/ um. Mein Projekt in
@@ -530,34 +736,9 @@ Liste der neuen Dateien und die Modelle int_alerts_extracted und alert_decisions
 auf mein OK.
 ```
 
-Das dauert einige Minuten. Prüfe zuerst die Dateiliste gegen den Checkpoint unten. Dann
-suchst du im Code sechs Dinge, ohne SQL zu können:
+**Im Output von Claude Code**
 
-| Datei | Was im Code stehen muss | Wofür |
-|---|---|---|
-| `int_alerts_extracted.sql` | `AI.GENERATE` mit `output_schema` | das Modell liefert Spalten mit Typ |
-| `int_alerts_extracted.sql` | eine Adresse mit `locations/eu` und `gemini-3.8-flash` | das Modell rechnet in der EU |
-| `int_alerts_extracted.sql` | vor dem Aufruf ein Filter auf `message_type` und die Seed-Tabelle | Entscheidung 1 |
-| `int_alerts_extracted.sql` | `is_incremental` | Entscheidung 2 |
-| `alert_decisions.sql` | ein `CASE` mit `Ersatzverkehr prüfen`, `Planungshinweis` und `keine` | Entscheidung 3 |
-| `alert_decisions.sql` | ein `var(...)` für die Mindestdauer | die Schwelle ist eine Zahl |
-
-Fehlt eines davon, sag es, bevor du OK gibst.
-
-Unterwegs fragt Claude Code vielleicht, ob es `dbt parse` ausführen darf, um seine Dateien
-zu prüfen, oder ob es die dbt-Dokumentation lesen darf. Beides darfst du erlauben, es
-liest nur.
-
-Nach dem OK fragt Claude Code vielleicht, wie es weitergehen soll, und bietet eine Auswahl
-an. Wähle die Antwort, bei der es auf deinen nächsten Prompt wartet. Nicht lokal bauen: Ein
-`dbt build` auf deinem Rechner liesse das Modell die Meldungen schon lesen, und weil jede
-Meldung nur einmal gelesen wird, bliebe für den Job in Schritt 7 nichts übrig. Und nicht
-gleich deployen: Das Recht und der Job kommen in Schritt 7, mit eigenen Prompts.
-
-Console: noch nichts.
-
-Checkpoint: zwölf neue Dateien in `transform/`, nichts Altes geändert. `git status` zeigt
-nur neue Dateien in `transform/`, wenn du dort nichts committet hast.
+- **Muss vorkommen:** die Liste der neuen Dateien. Es sind zwölf:
 
 | Ordner in `transform/` | Neue Dateien |
 |---|---|
@@ -568,16 +749,57 @@ nur neue Dateien in `transform/`, wenn du dort nichts committet hast.
 | `models/marts/` | `alert_decisions.sql` |
 | `tests/` | `assert_extracted_end_after_begin.sql`, `assert_extracted_begin_matches_source.sql`, `assert_extracted_stations_exist.sql`, `assert_stg_stops_covers_seed.sql` |
 
+- **Muss vorkommen:** der Code von `int_alerts_extracted` und `alert_decisions`. Danach wartet
+  Claude Code auf dein OK. Gib es erst nach **Selbst prüfen**.
+- **Darf abweichen:** Claude Code fragt unterwegs, ob es `dbt parse` ausführen oder die
+  dbt-Dokumentation lesen darf. Beides darfst du erlauben, weil es dabei nur liest.
+- **Darf abweichen:** Nach deinem OK bietet Claude Code vielleicht eine Auswahl an, wie es
+  weitergehen soll. Wähle die Antwort, bei der es auf deinen nächsten Prompt wartet.
+- **Stopp, wenn:** Claude Code eine Datei aus Lektion 2 ändern will oder weitere Dateien aus
+  `referenz/` liest.
+- **Stopp, wenn:** Claude Code `dbt build` auf deinem Rechner starten will. Das Sprachmodell
+  würde die Meldungen dann schon lesen. Weil jede Meldung nur einmal gelesen wird, bliebe für
+  den Job in Schritt 7 nichts übrig.
+- **Stopp, wenn:** Claude Code gleich deployen will. Die Rolle und der Job kommen in Schritt
+  7, mit eigenen Prompts.
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+>
+> Suche im Code diese sechs Stellen, bevor du dein OK gibst. SQL musst du dafür nicht
+> schreiben können. Fehlt eine Stelle, sag es Claude Code.
+> - [ ] `int_alerts_extracted.sql`: `AI.GENERATE` mit `output_schema`. Das Sprachmodell
+>   liefert Spalten mit Typ.
+> - [ ] `int_alerts_extracted.sql`: eine Adresse mit `locations/eu` und `gemini-3.8-flash`.
+>   Das Sprachmodell rechnet in der EU.
+> - [ ] `int_alerts_extracted.sql`: vor dem Aufruf ein Filter auf `message_type` und die
+>   Seed-Tabelle. Das ist Entscheidung 1.
+> - [ ] `int_alerts_extracted.sql`: `is_incremental`. Das ist Entscheidung 2.
+> - [ ] `alert_decisions.sql`: ein `CASE` mit `Ersatzverkehr prüfen`, `Planungshinweis` und
+>   `keine`. Das ist Entscheidung 3.
+> - [ ] `alert_decisions.sql`: ein `var(...)` für die Mindestdauer. Die Schwelle ist eine
+>   Zahl.
+> - [ ] `git status` zeigt nur neue Dateien in `transform/`, wenn du dort nichts committet
+>   hast.
+
 ---
 
 ## 7. Als Job laufen lassen
 
-**Warum.** Derselbe Job wie in Lektion 2, neu gebaut, weil das Projekt gewachsen ist. Neu ist
-ein einziges Recht: `transform-sa` muss die Verbindung aus Schritt 4 benutzen dürfen. Der
-Job ruft das Modell nicht selbst auf, die Verbindung tut es, aber der Job muss die Verbindung
-benutzen dürfen. Zwei Identitäten, zwei Rechte, jede für ihren Teil.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Der Job `transform-gtfs` baut die neuen Tabellen, und das Sprachmodell liest die
+>   19 Meldungen.
+> - **Du machst:** `transform-sa` eine Rolle geben, den Job neu deployen und starten.
+> - **Wartezeit:** der Build und der Lauf des Jobs. Auf das Sprachmodell entfällt davon rund
+>   eine halbe Minute.
 
-Prompt 1:
+Es ist derselbe Job wie in Lektion 2. Du baust ihn neu, weil das dbt-Projekt gewachsen ist.
+Neu ist eine einzige Rolle: `transform-sa` muss die Verbindung aus Schritt 4 benutzen dürfen.
+Der Job ruft das Sprachmodell nicht selbst auf, das tut die Verbindung. Die Tabelle der zwei
+Identitäten steht in Schritt 4.
+
+**Prompt 1: die Rolle**
 
 ```text
 transform-sa bekommt auf dem Projekt die Rolle BigQuery Connection User, sonst nichts.
@@ -585,7 +807,23 @@ Erkläre mir in einem Satz, warum der Job dieses Recht braucht, obwohl der Servi
 der Verbindung schon Agent Platform User ist.
 ```
 
-Prompt 2:
+**Befehle**
+
+```bash
+gcloud projects add-iam-policy-binding daeng-KÜRZEL-XXXX \
+  --member="serviceAccount:transform-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com" \
+  --role="roles/bigquery.connectionUser"
+```
+
+**Im Output von Claude Code**
+
+- **Muss vorkommen:** die Rolle `roles/bigquery.connectionUser` für `transform-sa` und ein
+  Satz zur Begründung. Sinngemäss: Der Service-Account der Verbindung ruft das Sprachmodell
+  auf. Der Job muss die Verbindung benutzen dürfen, und das ist eine eigene Berechtigung.
+- **Stopp, wenn:** Claude Code `transform-sa` eine weitere Rolle gibt, zum Beispiel Agent
+  Platform User. Diese Rolle gehört zum Service-Account der Verbindung.
+
+**Prompt 2: Deploy und Lauf**
 
 ```text
 Deploye transform/ nochmals als Cloud-Run-Job transform-gtfs, mit denselben Einstellungen
@@ -595,13 +833,9 @@ Zeige mir aus dem Log die Zeilen zu vbl_bahnhoefe, stg_alerts, int_alerts_extrac
 alert_decisions, alle Zeilen mit WARN, FAIL oder ERROR, und die Zusammenfassung.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
-gcloud projects add-iam-policy-binding daeng-KÜRZEL-XXXX \
-  --member="serviceAccount:transform-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com" \
-  --role="roles/bigquery.connectionUser"
-
 gcloud run jobs deploy transform-gtfs --source transform --region europe-west6 \
   --service-account=transform-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com \
   --memory=1Gi --cpu=1 --task-timeout=20m --max-retries=0 \
@@ -610,47 +844,70 @@ gcloud run jobs deploy transform-gtfs --source transform --region europe-west6 \
 gcloud run jobs execute transform-gtfs --region europe-west6 --wait
 ```
 
-Im Log läuft zuerst der Seed, dann die Modelle aus Lektion 2 wie bisher, dann die neuen.
-`int_alerts_extracted` wartet auf das Sprachmodell, für die rund zwanzig Meldungen, die die
-Vorauswahl durchlässt, rund eine halbe Minute, BigQuery stellt die Fragen parallel. Danach
-die Tests, und am Ende `Done. PASS=55 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=55`. Die
-Zahl ist höher als in Lektion 2, weil Modelle und Tests dazugekommen sind, und kann bei dir
-leicht abweichen.
+**Während du wartest:** Öffne [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs)
+→ `transform-gtfs` → die neue Execution → Logs. Zuerst läuft der Seed, dann laufen die
+dbt-Modelle aus Lektion 2 wie bisher, dann die neuen. `int_alerts_extracted` wartet auf das
+Sprachmodell, für die 19 Meldungen rund eine halbe Minute. BigQuery stellt die Aufrufe
+parallel. Danach laufen die Tests.
 
-Ein `WARN` bei `assert_extracted_stations_exist` ist kein Fehler: Das Modell hat einen
-Bahnhof anders geschrieben als der Feed, die Meldung bekommt dann keine Linien zugeordnet,
-und der Test sagt es, statt alles aufzuhalten. Schau dir die Zeile an, das ist alles.
+**Im Output von Claude Code**
 
-Console: [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `transform-gtfs`
-→ die neue Execution und ihr Log. [BigQuery](https://console.cloud.google.com/bigquery):
-`staging` hat `stg_alerts`, `stg_stops` und `vbl_bahnhoefe` dazubekommen, `intermediate`
-hat `int_routes_per_stop` und `int_alerts_extracted`, `marts` hat `alert_decisions`.
-`int_alerts_extracted` → Vorschau: die Spalten aus dem Schema, dazu `model_version`
-(`gemini-3.8-flash`) und die Token pro Zeile.
+- **Muss vorkommen:** bei `int_alerts_extracted` der Eintrag `CREATE TABLE` mit `19.0 rows`,
+  und am Ende die Zusammenfassung von dbt, im Testlauf
+  `Done. PASS=55 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=55`.
+- **Darf abweichen:** die Zahl hinter `PASS`. Sie ist höher als in Lektion 2, weil dbt-Modelle
+  und Tests dazugekommen sind, und sie hängt von deinem erzeugten Code ab.
+- **Darf abweichen:** ein `WARN` bei `assert_extracted_stations_exist`. Das Sprachmodell hat
+  dann einen Bahnhof anders geschrieben als der Fahrplan, und die Meldung bekommt keine
+  Buslinien zugeordnet. Der Test meldet das, ohne die anderen Meldungen aufzuhalten. Lies die
+  Zeile, mehr ist nicht zu tun.
+- **Darf abweichen:** Der Auto-Modus sperrt den Deploy. Dann führst du den Befehl mit der
+  `!`-Zeile aus, die Claude Code anbietet.
+- **Stopp, wenn:** Claude Code nach einem Fehler von dbt von sich aus Dateien in `transform/`
+  ändern will. Lies zuerst die Fehlermeldung und sieh in "Wenn etwas schiefgeht" nach.
 
-Wenn dein Projekt nicht baut oder dbt mit einem Fehler endet, den du nicht in zwei Minuten
-verstehst: Musterlösung hinein und nochmals deployen. Der Befehl kopiert nur die drei Ordner
-und ersetzt darin die Dateien mit denselben Namen, dein Projekt aus Lektion 2 bleibt.
+<details>
+<summary>Dein Projekt baut nicht, oder dbt endet mit einem Fehler, den du nicht in zwei
+Minuten verstehst</summary>
+
+Kopiere die Musterlösung in dein Projekt und deploye nochmals mit Prompt 2. Der Befehl kopiert
+nur die drei Ordner und ersetzt darin die Dateien mit denselben Namen. Dein Projekt aus
+Lektion 2 bleibt.
 
 ```bash
 cp -R referenz/transform-alerts/models referenz/transform-alerts/seeds referenz/transform-alerts/tests transform/
 ```
 
-Checkpoint: Execution grün, dbt-Zusammenfassung ohne `ERROR` und ohne `FAIL`.
+</details>
+
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [Cloud Run → Jobs](https://console.cloud.google.com/run/jobs) → `transform-gtfs`: Die
+>   neue Execution ist grün. Im Log steht die Zusammenfassung von dbt ohne `ERROR` und ohne
+>   `FAIL`.
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery): `staging` hat `stg_alerts`,
+>   `stg_stops` und `vbl_bahnhoefe` dazubekommen, `intermediate` hat `int_routes_per_stop`
+>   und `int_alerts_extracted`, `marts` hat `alert_decisions`.
+> - [ ] `int_alerts_extracted` → Vorschau: 19 Zeilen mit den Spalten aus dem Schema, dazu
+>   `model_version` (`gemini-3.8-flash`) und die Token pro Zeile.
 
 ---
 
-## 8. Die Entscheidung prüfen
+## 8a. Die Entscheidungen lesen
 
-**Warum.** `marts.alert_decisions` ist die zweite Antwort im Projekt. Jetzt liest du sie, und
-zwar auf zwei Fragen hin: Was hat die Regel entschieden, und woran sieht man, dass es die
-Regel war und nicht das Modell.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** wissen, was die Regel entschieden hat und aus welcher Quelle jeder Teil einer
+>   Entscheidung stammt.
+> - **Du machst:** `marts.alert_decisions` lesen, zuerst alle Stufen, dann zwei Meldungen im
+>   Einzelnen.
 
-So entscheidet die Regel, mit den Zahlen für den Oktober 2026:
+`marts.alert_decisions` ist die zweite Antwort im Projekt, nach `trips_per_route_day`. So
+vergibt die Regel die Stufe, mit den Zahlen für den Oktober 2026:
 
 ```mermaid
 flowchart TD
-  A["19 Meldungen, die das Modell gelesen hat"] --> B{"Nennt die Meldung einen<br/>Bahnhof aus der Seed-Tabelle?"}
+  A["19 Meldungen, die das Sprachmodell gelesen hat"] --> B{"Nennt die Meldung einen<br/>Bahnhof aus der Seed-Tabelle?"}
   B -- nein --> K1["keine<br/>2 Meldungen"]
   B -- ja --> C{"Dauert die Störung<br/>mindestens 30 Minuten?"}
   C -- nein --> K2["keine<br/>0 Meldungen"]
@@ -667,7 +924,10 @@ flowchart TD
   class K1,K2 keine
 ```
 
-Prompt 1:
+Die erste Frage meint den Abschnitt und die Enden der Bahnlinie, also die Spalten
+`section_from`, `section_to`, `line_from` und `line_to`.
+
+**Prompt 1: alle Stufen**
 
 ```text
 Zeige mir aus marts.alert_decisions die Anzahl Zeilen pro decision. Dann alle Zeilen mit
@@ -676,36 +936,52 @@ sortiert nach decision und affected_trips absteigend. Dann die Zeilen mit Stufe 
 title und reason.
 ```
 
-Erwartet, Oktober 2026:
+**Im Output von Claude Code**
 
-| decision | Zeilen | Was die Meldungen gemeinsam haben | Beispiele |
+| `decision` | Zeilen | Was die Meldungen gemeinsam haben | Beispiele |
 |---|---|---|---|
-| Ersatzverkehr prüfen | 4 | Ein Bahnhof aus der Seed-Tabelle liegt im gestörten Abschnitt | die vier in der Tabelle unten |
-| Planungshinweis | 13 | Kein solcher Bahnhof im Abschnitt, aber die Linie endet in Luzern | Lenzburg - Beinwil am See, Sursee - Sempach-Neuenkirch, Wolhusen - Schüpfheim |
-| keine | 2 | Kein Bahnhof im Gebiet genannt | Aarau - Rupperswil, Aarburg-Oftringen - Rothrist |
+| `Ersatzverkehr prüfen` | 4 | Ein Bahnhof aus der Seed-Tabelle liegt im gestörten Abschnitt. | die vier in der Tabelle unten |
+| `Planungshinweis` | 13 | Kein solcher Bahnhof liegt im Abschnitt, aber die Bahnlinie endet in Luzern. | Lenzburg - Beinwil am See, Sursee - Sempach-Neuenkirch, Wolhusen - Schüpfheim |
+| `keine` | 2 | Der Text nennt Luzern nur im Hinweis auf eine Umleitung. Luzern ist weder Teil des Abschnitts noch Ende der Bahnlinie. | Aarau - Rupperswil, Aarburg-Oftringen - Rothrist |
 
-Auch "Emmenbrücke Gersag - Waldibrücke" ist ein Planungshinweis: Gersag steht nicht in der
-Datei, also zählt nur das Linienende Luzern, mit allen 26 Linien am Bahnhof.
+- **Muss vorkommen:** 19 Zeilen insgesamt, 2 davon mit `keine`. In `reason` steht bei beiden
+  sinngemäss "kein Bahnhof im Gebiet der Verkehrsbetriebe Luzern genannt".
+- **Darf abweichen:** die Aufteilung der anderen 17 Zeilen. Im Testlauf waren es 4 und 13.
+  Drei der vier Meldungen mit `Ersatzverkehr prüfen` melden "Limited train service" und
+  "delays and cancellations". Sie bekommen diese Stufe nur, wenn das Sprachmodell als `effect`
+  den Wert `Ausfall` gelesen hat. Mit `Verspätung` sind sie ein `Planungshinweis`.
+- **Darf abweichen:** `affected_trips` bei Meggen - Immensee ist 15 oder 30. Das Sprachmodell
+  hat als Ende 06:00 oder 07:30 gelesen, die Störung dauert dann 88 oder 178 Minuten. Die
+  Stufe bleibt `Ersatzverkehr prüfen`.
 
-In `reason` steht der ganze Weg, vier Quellen in einem Satz:
+Die vier Meldungen mit `Ersatzverkehr prüfen`:
 
-![Der Satz in reason und woher seine Teile kommen](img/lektion-3-schritt-8.svg)
-
-Die vier mit `Ersatzverkehr prüfen`:
-
-| Meldung | Bahnhof im Abschnitt | Haltestelle aus der Datei | Linien |
+| Meldung | Bahnhof im Abschnitt | Haltestelle aus der Seed-Tabelle | Buslinien |
 |---|---|---|---|
 | Meggen - Immensee | Meggen | Meggen, Kreuz | 4 |
 | Emmenbrücke - Waldibrücke | Emmenbrücke | Emmenbrücke, Bahnhof | 2 |
 | Luzern - Lenzburg | Luzern | Luzern, Bahnhof | 26 |
 | Olten - Luzern | Luzern | Luzern, Bahnhof | 26 |
 
-Die Fahrtenzahl bei Meggen ist bei dir vielleicht 15, vielleicht 30: Je nachdem, welches
-Ende das Modell gelesen hat, 06:00 oder 07:30, dauert die Störung 88 oder 178 Minuten. Das
-ist die Schwankung aus Schritt 4, und der Grund, warum die Stufe an der Lage und der Dauer
-hängt, nicht an einer Fahrtenzahl.
+Auch "Emmenbrücke Gersag - Waldibrücke" ist ein `Planungshinweis`. Emmenbrücke Gersag steht
+nicht in der Seed-Tabelle. Darum zählt nur das Ende der Bahnlinie in Luzern, mit allen 26
+Buslinien am Bahnhof.
 
-Prompt 2:
+In `reason` steht die Begründung in einem Satz. Er fasst den Weg aus der zweiten Grafik in
+"Der Fall" zusammen. Für Meggen - Immensee lautet er in der Musterlösung
+`Ausfall im Abschnitt, 4 Linien an Meggen, Kreuz, 3.0 h, ca. 30 Fahrten`:
+
+| Teil des Satzes | Quelle | Woher genau |
+|---|---|---|
+| `Ausfall` | Sprachmodell | Spalte `effect` |
+| `im Abschnitt` | Sprachmodell und Seed-Tabelle | Der Abschnitt stammt aus dem Text. Dass Meggen zum Gebiet gehört, steht in der Seed-Tabelle. |
+| `4 Linien an Meggen, Kreuz` | Seed-Tabelle und Fahrplan | Die Haltestelle steht in der Seed-Tabelle. Die Buslinien dort stammen aus `stop_times`. |
+| `3.0 h` | Sprachmodell | Beginn und Ende aus dem Text |
+| `ca. 30 Fahrten` | Mart aus Lektion 2 | Fahrten pro Tag dieser Buslinien, mal Dauer, durch 24 |
+
+Der Wortlaut hängt von deinem erzeugten Code ab. Die Teile sind dieselben.
+
+**Prompt 2: zwei Meldungen im Einzelnen**
 
 ```text
 Zeige mir für die Meldungen "Interrupted service: Meggen - Immensee" und "Limited service:
@@ -714,56 +990,82 @@ routes, und aus intermediate.int_alerts_extracted die Spalten section_from, sect
 line_from und line_to. Die beiden Tabellen gehören über alert_id zusammen.
 ```
 
-Erwartet:
+**Im Output von Claude Code**
 
 | | Meggen - Immensee | Luzern - Lenzburg |
 |---|---|---|
 | `begin_at` | 2026-10-27 03:32:00 | 2026-10-02 04:11:00 |
 | `end_at` | 2026-10-27 06:30:00, vielleicht 05:00:00 | 2026-10-02 07:00:00 |
 | `bus_stops` | Meggen, Kreuz | Luzern, Bahnhof |
-| `routes` | 24, 25, 27, N3 | 26 Linien, von 1 bis N21 |
+| `routes` | 24, 25, 27, N3 | 26 Buslinien, von 1 bis N21 |
 | `section_from` | Meggen | Luzern |
 | `section_to` | Immensee | Lenzburg |
 | `line_from` | Luzern | Emmenbrücke Gersag |
 | `line_to` | Arth-Goldau | Waldibrücke |
 
-Claude Code zeigt die beiden Meldungen vielleicht als Zeilen statt als Spalten, die Werte
-sind dieselben. Bei `end_at` für Meggen hängt der Wert davon ab, welches Ende das Modell
-gelesen hat.
+- **Darf abweichen:** Claude Code zeigt die beiden Meldungen als Zeilen statt als Spalten.
+  Die Werte sind dieselben.
+- **Darf abweichen:** `end_at` bei Meggen. Der Wert hängt davon ab, welches Ende das
+  Sprachmodell gelesen hat.
 
-Drei Dinge fallen auf:
+An diesem Ergebnis siehst du:
 
 - **Die Zeiten stehen in UTC.** So zeigt BigQuery Zeitstempel an. 03:32 ist die Lokalzeit
-  04:32 aus Schritt 4. Am 2. Oktober galt noch Sommerzeit, dort ist 04:11 die Lokalzeit
-  06:11.
-- **In `routes` steht bei Meggen auch die Linie 27.** Sie hält in Meggen, hat aber im
-  Fenster des Marts keinen Verkehrstag und zählt darum mit null Fahrten.
-- **Bei "Luzern - Lenzburg" stehen Abschnitt und Linie verkehrt herum.** Das Modell hat
+  04:32 aus Schritt 4. Am 2. Oktober galt noch Sommerzeit, dort ist 04:11 die Lokalzeit 06:11.
+- **In `routes` steht bei Meggen auch die Buslinie 27.** Sie hält in Meggen, hat aber im
+  Zeitraum des Marts aus Lektion 2 keinen Verkehrstag. Darum zählt sie mit null Fahrten.
+- **Bei "Luzern - Lenzburg" sind Abschnitt und Bahnlinie vertauscht.** Das Sprachmodell hat
   richtig gelesen. Schon der Text der SBB lautet "Limited train service on the Emmenbrücke
-  Gersag - Waldibrücke line between Luzern and Lenzburg". Der Fehler liegt in der Quelle,
-  und er geht bis in die Entscheidung durch:
+  Gersag - Waldibrücke line between Luzern and Lenzburg". Der Fehler liegt in der Quelle und
+  wirkt bis in die Stufe:
 
 | | So steht es im Text | Richtig herum |
 |---|---|---|
-| Linie | Emmenbrücke Gersag - Waldibrücke | Luzern - Lenzburg |
+| Bahnlinie | Emmenbrücke Gersag - Waldibrücke | Luzern - Lenzburg |
 | Abschnitt | Luzern - Lenzburg | Emmenbrücke Gersag - Waldibrücke |
-| Bahnhof aus der Datei im Abschnitt | Luzern | keiner |
-| Stufe | Ersatzverkehr prüfen | Planungshinweis |
+| Bahnhof aus der Seed-Tabelle im Abschnitt | Luzern | keiner |
+| Stufe | `Ersatzverkehr prüfen` | `Planungshinweis` |
 
-Kein Test fängt das, denn das Modell hat getan, was es soll. Merk dir die Zeile, in
-Lektion 4 geht es um genau solche Fälle.
+Kein Test fängt diesen Fehler ab, denn das Sprachmodell hat getan, was es soll. Denselben
+Fehler hat die Meldung "Olten - Luzern". Ihr geht Übung 1 nach. Merk dir die beiden Meldungen.
+In Lektion 4 geht es um solche Fälle.
 
 Die Regel ist an zwei Stellen grob:
 
-- **Die Lage.** Ein Abschnitt zählt, sobald ein Bahnhof aus der Datei eines seiner Enden
-  ist. Bei "Olten - Luzern" kann die Störung weit weg von Luzern liegen, die Stufe heisst
-  trotzdem `Ersatzverkehr prüfen`. Darum steht dort "prüfen".
-- **Die Fahrten.** Fahrten pro Tag mal Dauer durch 24, als ob nachts gleich viel führe wie
-  am Mittag. Das steht so im Code.
+| Stelle | Was die Regel tut | Folge |
+|---|---|---|
+| Lage | Ein Abschnitt zählt, sobald ein Bahnhof aus der Seed-Tabelle eines seiner Enden ist. | Auch ein langer Abschnitt bekommt `Ersatzverkehr prüfen`, wenn die Störung weit vom Gebiet entfernt liegt. Darum heisst die Stufe "prüfen". |
+| Fahrten | Sie rechnet Fahrten pro Tag mal Dauer durch 24. | Die Schätzung tut so, als führen nachts gleich viele Busse wie am Mittag. So steht es im Code. |
 
-Für eine Stufe reicht das. Wer es genauer will, ändert die Regel, nicht das Modell.
+Für eine Stufe reicht das. Wer es genauer will, ändert die Regel und nicht das Sprachmodell.
 
-Prompt 3:
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `marts` → `alert_decisions` →
+>   Vorschau: 19 Zeilen. Lies `decision` und `reason` von drei Zeilen selbst.
+> - [ ] In der Zeile "Interrupted service: Meggen - Immensee" ist `decision`
+>   `Ersatzverkehr prüfen` und `bus_stops` ist `Meggen, Kreuz`.
+> - [ ] 2 Zeilen haben die Stufe `keine`, 17 haben eine andere Stufe.
+
+**Einordnung**
+
+Die Stufe hängt an der Lage, der Auswirkung und der Dauer. An der Zahl der Fahrten hängt sie
+nicht, denn die schwankt mit dem Ende, das das Sprachmodell gelesen hat. An einer Stelle wirkt
+das Sprachmodell trotzdem auf die Stufe: Ob "Limited train service" ein `Ausfall` ist oder
+eine `Verspätung`, liest es aus dem Text, und die Regel übernimmt diesen Wert.
+
+---
+
+## 8b. Der zweite Lauf
+
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** sehen, dass ein zweiter Lauf das Sprachmodell nicht mehr aufruft.
+> - **Du machst:** `transform-gtfs` nochmals starten und `int_alerts_extracted` mit dem Stand
+>   nach dem ersten Lauf vergleichen.
+> - **Wartezeit:** der Lauf des Jobs.
+
+**Prompt**
 
 ```text
 Starte transform-gtfs nochmals und warte auf das Ende. Zeige mir danach aus
@@ -772,7 +1074,7 @@ extracted_at, und wie lange das Modell int_alerts_extracted diesmal laut dbt-Log
 hat.
 ```
 
-Erwartet:
+**Im Output von Claude Code**
 
 | | Erster Lauf in Schritt 7 | Zweiter Lauf |
 |---|---|---|
@@ -781,34 +1083,56 @@ Erwartet:
 | Aufrufe des Sprachmodells | 19 | 0 |
 | dbt-Log bei `int_alerts_extracted` | `CREATE TABLE (19.0 rows)`, rund eine halbe Minute | `MERGE (0.0 rows)`, rund zwei Sekunden |
 
-Das Sprachmodell wurde nicht aufgerufen, kein Text ist in die EU gegangen, nichts hat
-gekostet. Das ist die zweite Entscheidung aus Schritt 6, und sie ist der Unterschied
-zwischen einem Demo und einer Pipeline.
+- **Muss vorkommen:** 19 Zeilen, das kleinste und das grösste `extracted_at` aus dem ersten
+  Lauf, und im dbt-Log bei `int_alerts_extracted` der Eintrag `MERGE` mit `0.0 rows`.
+- **Darf abweichen:** die Dauer in Sekunden.
 
-Console: [BigQuery](https://console.cloud.google.com/bigquery) → `marts` →
-`alert_decisions` → Tab **Lineage**. Rechts steht die Tabelle, links davon ihre fünf
-direkten Quellen. Mit dem Pfeil `<` an einem Kasten klappst du auf, woher dieser kommt:
-hinter `stg_alerts` erscheint `alerts` und dahinter dein Bucket, hinter
-`int_routes_per_stop` unter anderem `stop_times`. Es ist dasselbe Bild wie das Diagramm in
-Schritt 6, mit einem Unterschied: Gemini fehlt. Der Modellaufruf ist für BigQuery eine
-Funktion in einer Abfrage, wie `COUNT`.
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] `int_alerts_extracted` → Vorschau: `extracted_at` zeigt bei allen 19 Zeilen die Zeit
+>   des ersten Laufs.
+> - [ ] [BigQuery](https://console.cloud.google.com/bigquery) → `marts` → `alert_decisions` →
+>   Tab **Lineage**: Rechts steht die Tabelle, links davon stehen ihre fünf direkten Quellen.
+>   Mit dem Pfeil `<` an einem Kasten klappst du auf, woher er kommt. Hinter `stg_alerts`
+>   erscheint `alerts` und dahinter dein Bucket, hinter `int_routes_per_stop` unter anderem
+>   `stop_times`.
+> - [ ] Vergleiche die Lineage mit dem Diagramm in Schritt 6. Es ist dasselbe Bild, nur
+>   Gemini fehlt.
 
-Checkpoint: 19 Zeilen in `alert_decisions`, 17 davon mit einer Stufe, und der zweite Lauf
-hat `extracted_at` nicht verändert.
+**Einordnung**
+
+Im zweiten Lauf hat dbt das Sprachmodell nicht aufgerufen. Es ging kein Text in die EU, und es
+entstanden keine Kosten. So wirkt Entscheidung 2 aus Schritt 6. In der Lineage fehlt Gemini,
+weil der Modellaufruf für BigQuery eine Funktion in einer Abfrage ist, wie `COUNT`.
 
 ---
 
 ## 9. In den Workflow
 
-**Warum.** Meldungen kommen jeden Tag, der Fahrplan zweimal pro Woche. Darum bekommt die
-zweite Quelle einen zweiten Workflow, mit eigenem Takt: `ingest-alerts`, dann
-`transform-gtfs`. Dass beide Workflows im selben Transform-Job enden, ist Absicht. dbt baut,
-was sich geändert hat, das Modell liest nur neue Meldungen, der ganze Lauf dauert eine
-Minute. Eine Schranke zwischen den Schritten gibt es diesmal nicht, die Regeln für die
-Meldungen sind dbt-Tests und laufen im Job selbst. Der Alarm aus Lektion 2 gilt für alle
-Workflows und alle Jobs im Projekt, also auch hier.
+> [!NOTE]
+> **In diesem Schritt**
+> - **Ziel:** Die Meldungen werden jeden Tag um 06:00 geladen und transformiert, ohne dass du
+>   etwas startest.
+> - **Du machst:** `workflow-sa` eine Rolle auf dem neuen Job geben, den Workflow
+>   `alerts-pipeline` deployen und starten, einen Scheduler-Job anlegen.
+> - **Wartezeit:** Der Lauf des Workflows dauert gut eine Minute.
 
-Prompt:
+Meldungen kommen jeden Tag, der Fahrplan kommt zweimal pro Woche. Darum bekommt die zweite
+Quelle einen eigenen Workflow:
+
+| | `gtfs-pipeline` aus Lektion 2 | `alerts-pipeline` |
+|---|---|---|
+| Quelle | Fahrplan | Meldungen |
+| Takt | Montag und Donnerstag | täglich um 06:00 |
+| Schritte | Ingest, Qualitätsschranke, Transform | Ingest, Transform |
+| Prüfung der Daten | ein Scan zwischen Ingest und Transform | dbt-Tests im Transform-Job |
+| Transform-Job | `transform-gtfs` | `transform-gtfs`, derselbe |
+| Alarm | aus Lektion 2 | derselbe. Er gilt für alle Workflows und Jobs im Projekt. |
+
+Beide Workflows enden mit Absicht im selben Transform-Job. dbt baut die Tabellen neu, und das
+Sprachmodell liest dabei nur neue Meldungen.
+
+**Prompt**
 
 ```text
 workflow-sa bekommt Cloud Run Invoker auf dem Job ingest-alerts, sonst hat er schon alles.
@@ -820,7 +1144,7 @@ startet, OAuth mit scheduler-sa. Zeige mir das Ergebnis des Workflows und beide
 Scheduler-Jobs.
 ```
 
-Befehle:
+**Befehle**
 
 ```bash
 gcloud run jobs add-iam-policy-binding ingest-alerts --region=europe-west6 \
@@ -841,114 +1165,166 @@ gcloud scheduler jobs create http alerts-pipeline-schedule --location=europe-wes
   --oauth-service-account-email="scheduler-sa@daeng-KÜRZEL-XXXX.iam.gserviceaccount.com"
 ```
 
-Der Workflow-Lauf dauert gut eine Minute: der Ingest holt drei Tage (`Fertig: 3 Tage`), der
-Transform baut alles, das Modell liest nichts Neues (`MERGE (0.0 rows)`), weil die neuen
-Tage ausserhalb des Oktober-Fensters liegen. Im Betrieb würde das Fenster mitwandern, als
-Variable beim dbt-Aufruf. Hier bleibt es Oktober, damit die Zahlen stehen, solange die
-Lektion dauert.
+**Im Output von Claude Code**
 
-Console: [Workflows](https://console.cloud.google.com/workflows) zeigt zwei Workflows,
-`gtfs-pipeline` und `alerts-pipeline`, letzterer mit einer grünen Execution.
-[Cloud Scheduler](https://console.cloud.google.com/cloudscheduler) zeigt zwei Jobs, einer
-Montag und Donnerstag, einer täglich.
+- **Muss vorkommen:** das Ergebnis des Workflows mit den Namen von zwei Executions,
+  `ingest_execution` und `transform_execution`.
+- **Muss vorkommen:** zwei Scheduler-Jobs, der aus Lektion 2 und `alerts-pipeline-schedule`
+  mit `0 6 * * *` und `Europe/Zurich`.
+- **Darf abweichen:** Im Log des Ingest steht `Fertig: 3 Tage`, mit einer Zeilenzahl, die vom
+  heutigen Tag abhängt. Im dbt-Log steht bei `int_alerts_extracted` wieder `MERGE` mit
+  `0.0 rows`, weil die neuen Tage nicht im Oktober liegen.
+- **Stopp, wenn:** Claude Code `workflow-sa` die Rolle auf dem Projekt gibt statt auf dem Job
+  `ingest-alerts`, oder eine zweite Rolle vergibt.
 
-Checkpoint: Execution von `alerts-pipeline` grün, zwei Scheduler-Jobs.
+> [!IMPORTANT]
+> **Selbst prüfen**
+> - [ ] [Workflows](https://console.cloud.google.com/workflows): zwei Workflows,
+>   `gtfs-pipeline` und `alerts-pipeline`. `alerts-pipeline` hat eine grüne Execution.
+> - [ ] [Cloud Scheduler](https://console.cloud.google.com/cloudscheduler): zwei Jobs, einer
+>   am Montag und Donnerstag, einer täglich.
 
 ---
 
 ## 10. Was jetzt läuft
 
-Jeden Tag um sechs holt ein Job die Meldungen der letzten drei Tage und ersetzt ihre
-Partitionen. Dann baut dbt alles neu: Meldungen aufräumen, Haltestellen und Linien
-verbinden, neue Meldungen vom Modell lesen lassen, Fakten testen, Stufen vergeben. Zweimal
-pro Woche macht der andere Workflow dasselbe mit dem Fahrplan. Scheitert etwas, kommt die
-E-Mail aus Lektion 2.
+Jeden Tag um 06:00 startet der Scheduler den Workflow `alerts-pipeline`:
 
-Eines tut der tägliche Lauf noch nicht, solange das Fenster auf Oktober steht:
+1. `ingest-alerts` holt die Meldungen der letzten drei Tage und ersetzt ihre Partitionen.
+2. `transform-gtfs` baut mit dbt alle Tabellen neu: Meldungen aufräumen, Haltestellen und
+   Buslinien verbinden, neue Meldungen vom Sprachmodell lesen lassen, Fakten testen, Stufen
+   vergeben.
+3. Scheitert ein Schritt, kommt die E-Mail aus Lektion 2.
 
-| | Jeden Tag um sechs | Solange das Fenster auf Oktober steht |
+Zweimal pro Woche macht `gtfs-pipeline` dasselbe mit dem Fahrplan.
+
+**Das Fenster von dbt steht auf dem Oktober**
+
+| | Jeden Tag um 06:00 | Solange das Fenster von dbt auf dem Oktober steht |
 |---|---|---|
-| `raw.alerts` | die letzten drei Tage werden ersetzt | wächst jeden Tag |
-| `stg_alerts` bis `alert_decisions` | dbt baut alles neu | bleiben beim Oktober, 19 Zeilen |
-| Sprachmodell | liest nur neue Meldungen im Fenster | 0 Aufrufe |
+| `raw.alerts` | Die letzten drei Tage werden ersetzt. | wächst jeden Tag |
+| `stg_alerts` bis `alert_decisions` | dbt baut alles neu. | bleiben beim Oktober, 19 Zeilen |
+| Sprachmodell | liest nur neue Meldungen in diesem Fenster | 0 Aufrufe |
 
-Das Fenster wandert mit, sobald der Job dbt mit den Variablen `alerts_from` und `alerts_to`
-startet. Hier bleibt es stehen, damit die Zahlen der Lektion für alle gleich sind.
+Der Ingest lädt immer die letzten drei Tage. dbt rechnet auf einem eigenen Fenster, und das
+wandert erst mit, sobald der Job dbt mit den Variablen `alerts_from` und `alerts_to` startet.
+Hier bleibt es stehen, damit die Zahlen der Lektion für alle gleich sind.
 
-Wo das Modell entschieden hat: welche Ursache, welche Auswirkung, welcher Abschnitt, welche
-Zeiten im Text gemeint sind. Das ist Lesen, und Lesen kann es besser als jede Regel.
+**Wer entscheidet was**
 
-Wo das Modell nicht entschieden hat: welche Meldungen es überhaupt liest (eine Regel auf
-Typ und Seed-Tabelle), welche Werte es liefern darf (das Schema), ob seine Werte stimmen
-(die Tests), welcher Bahnhof zu welcher Haltestelle gehört (die Seed-Tabelle), ob eine
-Störung im Gebiet liegt oder nur eine Linie dorthin betrifft (die Regel), ab welcher Dauer
-sie eine Stufe bekommt (eine Variable), und ob es eine Meldung ein zweites Mal lesen darf
-(nein). Jede dieser Entscheidungen steht in einer Datei, die jemand ändern und
-begründen kann.
+| Entscheidung | Wer | Wo es steht |
+|---|---|---|
+| welche Ursache, welche Auswirkung, welcher Abschnitt und welche Zeiten im Text gemeint sind | Sprachmodell | |
+| welche Meldungen das Sprachmodell liest | Regel | Filter auf `message_type` und die Seed-Tabelle in `int_alerts_extracted.sql` |
+| welche Werte es liefern darf | Mensch | `output_schema` |
+| ob seine Werte stimmen | Tests | `schema_alerts.yml` und `tests/` |
+| welcher Bahnhof zu welcher Haltestelle gehört | Mensch | Seed-Tabelle `vbl_bahnhoefe` |
+| ob eine Störung im Gebiet liegt oder nur eine Bahnlinie dorthin betrifft | Regel | `alert_decisions.sql` |
+| ab welcher Dauer eine Störung eine Stufe bekommt | Mensch | Variable `min_duration_minutes` |
+| ob das Sprachmodell eine Meldung ein zweites Mal liest: nein | Mensch | `is_incremental` in `int_alerts_extracted.sql` |
 
-Was es gekostet hat: 19 Modellaufrufe für den Oktober, zusammen knapp 17 000 Token, ein
-paar Rappen. Die Tabelle `int_alerts_extracted` führt die Token pro
-Zeile, da kann man nachrechnen.
+Das Sprachmodell liest, und das kann es besser als jede Regel. Alles andere steht in einer
+Datei, die jemand ändern und begründen kann.
 
-Was die Pipeline nicht tut: Sie schreibt keinen Text für Fahrgäste und sie bestellt keinen
-Bus. Sie legt eine Zeile in eine Tabelle, mit einer Stufe und einem Satz Begründung, und
-jemand bei den Verkehrsbetrieben liest sie. Lektion 4 geht einen Schritt weiter: ein Agent,
-der nicht nur liest, sondern nachfragt, nachschaut und einen Vorschlag macht. Und was er
-dann alleine tun darf.
+**Was es gekostet hat**
+
+Die 19 Modellaufrufe für den Oktober haben zusammen knapp 17 000 Token verbraucht. Das kostet
+ein paar Rappen. `int_alerts_extracted` führt die Token pro Zeile, damit kannst du nachrechnen.
+
+**Was die Pipeline nicht tut**
+
+Sie schreibt keinen Text für Fahrgäste und bestellt keinen Bus. Sie legt eine Zeile in eine
+Tabelle, mit einer Stufe und einem Satz Begründung, und jemand bei den vbl liest sie. In
+Lektion 4 kommt ein Agent dazu. Er liest nicht nur, er schaut selbst nach und macht einen
+Vorschlag. Dort geht es auch darum, was er allein tun darf.
+
+---
+
+## Übungen
+
+### Übung 1: die zweite vertauschte Meldung
+
+In Schritt 8a hast du gesehen, dass bei "Luzern - Lenzburg" Abschnitt und Bahnlinie im Text
+der SBB vertauscht sind. Eine zweite der vier Meldungen mit `Ersatzverkehr prüfen` hat
+denselben Fehler.
+
+1. Lass dir für die vier Meldungen `section_from`, `section_to`, `line_from` und `line_to` aus
+   `intermediate.int_alerts_extracted` zeigen. Bei welcher Meldung ist der Abschnitt länger als
+   die Bahnlinie?
+2. Suche die Meldung vom 4. Oktober mit dem Titel "Limited service: Sursee - Rothenburg
+   Station". Wie stehen Abschnitt und Bahnlinie dort?
+3. Welche Stufe bekäme die vertauschte Meldung, wenn ihr Text richtig herum wäre?
+
+<details>
+<summary>Antworten</summary>
+
+1. Bei "Olten - Luzern" vom 5. Oktober. Der Text lautet "on the Sursee - Rothenburg Station
+   line between Olten and Luzern". Als Bahnlinie stehen Sursee und Rothenburg Station in der
+   Tabelle, und der Abschnitt reicht von Olten bis Luzern.
+2. Am Vortag meldeten die SBB denselben Abschnitt richtig herum: "on the Olten - Luzern line
+   between Sursee and Rothenburg Station", mit derselben Ursache, einem gestörten
+   Bahnübergang.
+3. `Planungshinweis`. Im Abschnitt Sursee - Rothenburg Station liegt kein Bahnhof aus der
+   Seed-Tabelle. Rothenburg Station fehlt dort mit Absicht, siehe Schritt 5. Richtig herum
+   gelesen hätte der Oktober im Testlauf 2 Meldungen mit `Ersatzverkehr prüfen` und 15 mit
+   `Planungshinweis`.
+
+</details>
+
+### Übung 2: die Stufe von Hand
+
+Bestimme für drei Meldungen die Stufe von Hand, mit dem Diagramm aus Schritt 8a. Prüfe sie
+danach in `marts.alert_decisions`.
+
+| Meldung | Text der SBB, gekürzt |
+|---|---|
+| Hochdorf - Hitzkirch | "07.10.2026 21:10 - 08.10.2026 00:10 Interrupted train service on the Luzern - Lenzburg line between Hochdorf and Hitzkirch." |
+| Reiden - Nebikon | "24.10.2026 15:36 - 16:30 Interrupted train service on the Olten - Luzern line between Reiden and Nebikon." |
+| Emmenbrücke - Waldibrücke | "01.10.2026 13:02 - 16:00 Limited train service on the Luzern - Lenzburg line between Emmenbrücke and Waldibrücke. [...] Allow for delays and cancellations." |
+
+1. Welche Stufe bekommt jede der drei Meldungen?
+2. Welche Stufe bekäme "Reiden - Nebikon" mit einer Mindestdauer von 60 Minuten?
+3. Bei "Emmenbrücke - Waldibrücke" hängt die Stufe an einer Spalte, die das Sprachmodell
+   füllt. An welcher, und welche zwei Werte sind vertretbar?
+
+<details>
+<summary>Antworten</summary>
+
+1. "Hochdorf - Hitzkirch" ist ein `Planungshinweis`: Kein Bahnhof aus der Seed-Tabelle liegt
+   im Abschnitt, die Bahnlinie endet in Luzern, und die Störung dauert drei Stunden. "Reiden -
+   Nebikon" ist aus demselben Grund ein `Planungshinweis`, mit 54 Minuten. "Emmenbrücke -
+   Waldibrücke" hatte im Testlauf `Ersatzverkehr prüfen`: Emmenbrücke liegt im Abschnitt und
+   steht in der Seed-Tabelle.
+2. `keine`, denn 54 Minuten liegen unter 60. Dafür ändert man die Variable
+   `min_duration_minutes` und keinen Prompt.
+3. An `effect`. Der Text sagt "Limited train service" und "delays and cancellations". Mit
+   `Ausfall` folgt `Ersatzverkehr prüfen`, mit `Verspätung` folgt `Planungshinweis`. Beide
+   Werte sind vertretbar. Welchen das Sprachmodell bei dir gewählt hat, steht in
+   `int_alerts_extracted`.
+
+</details>
 
 ---
 
 ## Wenn etwas schiefgeht
 
-- **Schritt 1 zeigt eine andere Meldung als Meggen - Immensee, oder data.sbb.ch lehnt
-  `order_by` ab:** Den Filter enger setzen, dann gibt es genau eine Zeile:
-  `where=startswith(published,'2026-10-27T03:34')`, ohne `order_by`.
-- **`gcloud run jobs execute` kennt `--update-env-vars` nicht:** gcloud ist zu alt.
-  `gcloud components update`, oder alternativ den Job mit `gcloud run jobs update` auf das
-  Fenster setzen, ausführen, und danach die beiden Variablen mit `--remove-env-vars` wieder
-  entfernen, sonst lädt der Job jeden Tag den Oktober.
-- **Der Ingest endet mit HTTP 429 von data.sbb.ch:** Mehr als 6000 Anfragen an einem Tag
-  von derselben Adresse. Passiert nur, wenn viele Leute hinter derselben Adresse sitzen oder
-  ein Job in einer Schleife läuft. Morgen ist das Kontingent wieder da.
-- **`AI.GENERATE` meldet `does not have the permission to access or use the endpoint`:** Das
-  Recht für den Service-Account der Verbindung ist noch nicht überall angekommen, auch der
-  Dry run meldet das. Zwei bis drei Minuten warten, dann dieselbe Abfrage nochmals. Nichts
-  ändern.
-- **`Publisher model ... locations/europe-west6 ... was not found`:** Jemand hat die
-  regionale Adresse für Zürich verwendet. Gemini gibt es dort nicht. Die Adresse der
-  EU-Multiregion aus Schritt 4 verwenden.
-- **Der zweite Aufruf in Schritt 4 ist in Millisekunden fertig und identisch:** Das war der
-  Ergebniscache von BigQuery, nicht das Modell. `bq query --nouse_cache`.
-- **dbt scheitert in `int_alerts_extracted` mit `LEFT SEMI JOIN cannot be used without a
-  condition that is an equality`:** Die Vorauswahl steht als `EXISTS` mit einer Regex-Bedingung,
-  das erlaubt BigQuery nicht. Alle Bahnhöfe mit `STRING_AGG` zu einem Muster verbinden und ein
-  einziges `REGEXP_CONTAINS`, so steht es in der Spezifikation.
-- **dbt scheitert mit `Failed to parse the option output_schema`:** Meistens `enum` ohne
-  Backticks. `ENUM` ist ein reserviertes Wort, es muss `` `enum` `` heissen.
-- **dbt scheitert in `int_alerts_extracted` mit `Access Denied` und `bigquery.connections.use`:**
-  `transform-sa` fehlt die Rolle BigQuery Connection User (Schritt 7, Prompt 1).
-- **dbt meldet `Unsupported field type: TYPE_TIMESTAMP`:** Claude Code hat `begin` oder
-  `end` im `output_schema` als TIMESTAMP angelegt. Das Schema erlaubt nur INT64, FLOAT64,
-  BOOL, STRING, ARRAY und STRUCT. STRING nehmen und danach parsen, so steht es in der
-  Spezifikation.
-- **Test `assert_stg_stops_covers_seed` schlägt fehl:** Eine Haltestelle in
-  `vbl_bahnhoefe.csv` heisst im Feed anders. Mit einer Abfrage auf `raw.stops` den richtigen
-  Namen suchen (`stop_name LIKE '%Emmenbrücke%'`), Datei anpassen, Job nochmals starten.
-- **`WARN` bei `assert_extracted_stations_exist`:** Kein Fehler, siehe Schritt 7. Die
-  betroffene Meldung bekommt keine Linien und damit die Stufe `keine`.
-- **Test `assert_extracted_begin_matches_source` schlägt fehl:** Das Modell hat eine andere
-  Zeit im Text für den Beginn gehalten. Die Zeile anschauen. Meistens ist der Text ungewöhnlich
-  aufgebaut. Für heute: Zeile mit dem Prompt in Schritt 4 nachvollziehen, der Test tut, was er
-  soll.
-- **Deine erzeugte Fassung baut nicht:** Musterlösung hinein mit dem Befehl aus Schritt 7
-  (nur die drei Ordner `models`, `seeds`, `tests`), Job nochmals deployen (Schritt 7, Prompt
-  2). Hat deine Fassung Testdateien mit anderen Namen angelegt, lösch sie vorher, sonst laufen
-  die Tests doppelt.
-- **Workflow scheitert in `run_ingest` mit `PERMISSION_DENIED`:** `workflow-sa` fehlt Cloud
-  Run Invoker auf `ingest-alerts`, das Recht gilt pro Job. Oder es ist gerade erst vergeben,
-  dann eine Minute warten und `gcloud workflows run alerts-pipeline --location=europe-west6`.
-- **Claude Code sagt, ein Befehl sei gesperrt, und nennt den Auto-Modus:** Das ist die
-  Grenze des Auto-Modus, kein Fehler. Lies den Befehl, vergleiche ihn mit der Liste, und führ
-  ihn mit der `!`-Zeile aus, die Claude Code anbietet.
-- **Claude Code will etwas ausführen, das nicht in der Liste steht:** Nicht freigeben. Frag
-  im Chat, warum.
+| Schritt | Symptom | Ursache | Was tun |
+|---|---|---|---|
+| 1 | Die erste Zeile ist eine andere Meldung als Meggen - Immensee, oder data.sbb.ch lehnt `order_by` ab. | Die Sortierung wirkt nicht. | Den Filter enger setzen, dann gibt es genau eine Zeile: `where=startswith(published,'2026-10-27T03:34')`, ohne `order_by`. |
+| 3 | `gcloud run jobs execute` kennt `--update-env-vars` nicht. | gcloud ist zu alt. | `gcloud components update`. Oder den Job mit `gcloud run jobs update` auf das Fenster setzen, ausführen und die beiden Variablen danach mit `--remove-env-vars` wieder entfernen. Sonst lädt der Job jeden Tag den Oktober. |
+| 3, 9 | Der Ingest endet mit HTTP 429 von data.sbb.ch. | mehr als 6000 Anfragen an einem Tag von derselben Adresse. Das passiert nur, wenn viele Leute hinter derselben Adresse sitzen oder ein Job in einer Schleife läuft. | Am nächsten Tag ist das Kontingent wieder da. |
+| 3 | data.sbb.ch liefert für den Oktober weniger als 544 Zeilen. | Der Publisher liefert den Monat nicht mehr vollständig. | Die Dateien des Oktobers liegen im Repo. `referenz/alerts/2026-10/README.md` nennt den Befehl zum Laden. |
+| 4 | `AI.GENERATE` meldet `does not have the permission to access or use the endpoint`. | Die Rolle für den Service-Account der Verbindung gilt noch nicht überall. Auch der Dry run meldet das. | Zwei bis drei Minuten warten, dann dieselbe Abfrage nochmals. Nichts ändern. |
+| 4, 7 | `Publisher model ... locations/europe-west6 ... was not found` | Die Abfrage verwendet die regionale Adresse für Zürich. Gemini gibt es dort nicht. | Die Adresse der EU-Multiregion aus Schritt 4 verwenden. |
+| 4 | Der zweite Aufruf ist in Millisekunden fertig und identisch. | Das war der Ergebniscache von BigQuery und nicht das Sprachmodell. | `bq query --nouse_cache` |
+| 7 | dbt scheitert in `int_alerts_extracted` mit `LEFT SEMI JOIN cannot be used without a condition that is an equality`. | Die Vorauswahl steht als `EXISTS` mit einer Regex-Bedingung. Das erlaubt BigQuery nicht. | Alle Bahnhöfe mit `STRING_AGG` zu einem Muster verbinden und ein einziges `REGEXP_CONTAINS` verwenden. So steht es in der Spezifikation. |
+| 7 | dbt scheitert mit `Failed to parse the option output_schema`. | meistens `enum` ohne Backticks. `ENUM` ist ein reserviertes Wort. | `` `enum` `` schreiben. |
+| 7 | dbt scheitert in `int_alerts_extracted` mit `Access Denied` und `bigquery.connections.use`. | `transform-sa` fehlt die Rolle BigQuery Connection User. | Schritt 7, Prompt 1 |
+| 7 | dbt meldet `Unsupported field type: TYPE_TIMESTAMP`. | Claude Code hat `begin` oder `end` im `output_schema` als TIMESTAMP angelegt. Das Schema erlaubt nur INT64, FLOAT64, BOOL, STRING, ARRAY und STRUCT. | STRING nehmen und danach parsen. So steht es in der Spezifikation. |
+| 7 | Der Test `assert_stg_stops_covers_seed` schlägt fehl. | Eine Haltestelle in `vbl_bahnhoefe.csv` heisst im Fahrplan anders. | Mit einer Abfrage auf `raw.stops` den richtigen Namen suchen (`stop_name LIKE '%Emmenbrücke%'`), die Datei anpassen, den Job nochmals starten. |
+| 7 | `WARN` bei `assert_extracted_stations_exist` | Das ist kein Fehler, siehe Schritt 7. | Die betroffene Meldung bekommt keine Buslinien und damit die Stufe `keine`. |
+| 7 | Der Test `assert_extracted_begin_matches_source` schlägt fehl. | Das Sprachmodell hat eine andere Zeit im Text für den Beginn gehalten. Meistens ist der Text ungewöhnlich aufgebaut. | Die Zeile ansehen und mit dem Prompt aus Schritt 4 nachvollziehen. Der Test tut, was er soll. |
+| 7 | Deine erzeugte Fassung baut nicht. | | Die Musterlösung mit dem Befehl aus Schritt 7 kopieren (nur die drei Ordner `models`, `seeds`, `tests`) und den Job mit Prompt 2 nochmals deployen. Hat deine Fassung Testdateien mit anderen Namen angelegt, lösch sie vorher. Sonst laufen die Tests doppelt. |
+| 9 | Der Workflow scheitert in `run_ingest` mit `PERMISSION_DENIED`. | `workflow-sa` fehlt Cloud Run Invoker auf `ingest-alerts`. Die Rolle gilt pro Job. Oder sie ist gerade erst vergeben. | Die Rolle setzen oder eine Minute warten, dann `gcloud workflows run alerts-pipeline --location=europe-west6`. |
+| alle | Claude Code sagt, ein Befehl sei gesperrt, und nennt den Auto-Modus. | Der Auto-Modus lässt diesen Befehl nicht zu. Ein Fehler liegt nicht vor. | Den Befehl lesen, mit der Liste vergleichen und mit der `!`-Zeile ausführen, die Claude Code anbietet. |
+| alle | Claude Code will etwas ausführen, das nicht in der Liste steht. | | Nicht freigeben. Frag im Chat, warum. |
