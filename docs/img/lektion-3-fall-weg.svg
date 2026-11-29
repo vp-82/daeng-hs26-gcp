@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1044 486" width="1044" height="486" role="img" aria-labelledby="t d">
+<title id="t">Der Fall: von der Meldung Meggen - Immensee zur Entscheidung</title>
+<desc id="d">Das Sprachmodell liest den Text der Meldung und liefert Fakten als Spalten: effect Ausfall, section_from Meggen, section_to Immensee, Beginn 04:32, Ende 07:30. Die Regel in SQL verbindet die Fakten mit der Seed-Tabelle (Meggen gehört zu Meggen, Kreuz) und mit dem Fahrplan (an Meggen, Kreuz halten die Buslinien 24, 25, 27 und N3). Der Bahnhof liegt im Abschnitt, die Störung dauert 178 Minuten, die Auswirkung ist Ausfall. Die Regel vergibt die Stufe Ersatzverkehr prüfen mit der Begründung: Ausfall im Abschnitt, 4 Linien an Meggen, Kreuz, 3.0 h, ca. 30 Fahrten.</desc>
+<rect width="1044" height="486" fill="#ffffff"/>
+<rect x="16" y="16" width="1012" height="454" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+<path d="M16 46 V22 a6 6 0 0 1 6 -6 H1022 a6 6 0 0 1 6 6 V46 Z" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="30" y="36" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">Der Fall: von der Meldung Meggen - Immensee zur Entscheidung</text>
+<rect x="30" y="66" width="304" height="124" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1"/>
+<text x="44" y="88" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="start" font-weight="700">Meldung der SBB</text>
+<path d="M30 98 H334" stroke="#d0d7de"/>
+<text x="320" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="end" font-weight="400">raw.alerts</text>
+<text x="44" y="119" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#1f2328" text-anchor="start" font-weight="400">"Interrupted train service on the</text>
+<text x="44" y="137" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#1f2328" text-anchor="start" font-weight="400">Luzern - Arth-Goldau line between</text>
+<text x="44" y="155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#1f2328" text-anchor="start" font-weight="400">Meggen and Immensee. …"</text>
+<text x="44" y="173" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">27.10.2026 04:32 - 07:30</text>
+<rect x="30" y="250" width="304" height="76" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="2"/>
+<text x="44" y="272" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="start" font-weight="700">Seed-Tabelle</text>
+<path d="M30 282 H334" stroke="#d0d7de"/>
+<text x="320" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="end" font-weight="400">vbl_bahnhoefe</text>
+<text x="44" y="304" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" fill="#1a7f37" text-anchor="start" font-weight="700">Meggen  →  Meggen, Kreuz</text>
+<text x="44" y="344" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">von einem Menschen gepflegt</text>
+<rect x="30" y="366" width="304" height="76" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="2"/>
+<text x="44" y="388" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="start" font-weight="700">Fahrplan</text>
+<path d="M30 398 H334" stroke="#d0d7de"/>
+<text x="320" y="388" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="end" font-weight="400">int_routes_per_stop</text>
+<text x="44" y="420" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" fill="#bc4c00" text-anchor="start" font-weight="700">Meggen, Kreuz: 24, 25, 27, N3</text>
+<text x="44" y="460" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Buslinien an der Haltestelle, Fahrten pro Tag</text>
+<rect x="424" y="66" width="300" height="142" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="2"/>
+<text x="438" y="88" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="start" font-weight="700">Fakten</text>
+<path d="M424 98 H724" stroke="#d0d7de"/>
+<text x="710" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="end" font-weight="400">int_alerts_extracted</text>
+<text x="438" y="119" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="start" font-weight="400">effect</text>
+<text x="548" y="119" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8250df" text-anchor="start" font-weight="700">Ausfall</text>
+<text x="438" y="137" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="start" font-weight="400">section_from</text>
+<text x="548" y="137" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8250df" text-anchor="start" font-weight="700">Meggen</text>
+<text x="438" y="155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="start" font-weight="400">section_to</text>
+<text x="548" y="155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8250df" text-anchor="start" font-weight="700">Immensee</text>
+<text x="438" y="173" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="start" font-weight="400">begin_at</text>
+<text x="548" y="173" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8250df" text-anchor="start" font-weight="700">27.10. 04:32</text>
+<text x="438" y="191" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8c959f" text-anchor="start" font-weight="400">end_at</text>
+<text x="548" y="191" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#8250df" text-anchor="start" font-weight="700">27.10. 07:30</text>
+<text x="738" y="191" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Zeiten in Lokalzeit</text>
+<rect x="424" y="272" width="300" height="150" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="438" y="294" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="start" font-weight="700">Regel in SQL</text>
+<path d="M424 304 H724" stroke="#d0d7de"/>
+<text x="710" y="294" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="end" font-weight="400">alert_decisions.sql</text>
+<text x="438" y="328" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">Bahnhof im Abschnitt?</text>
+<text x="710" y="328" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="end" font-weight="700">ja, Meggen</text>
+<path d="M438 339 H710" stroke="#d0d7de"/>
+<text x="438" y="358" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">mindestens 30 Minuten?</text>
+<text x="710" y="358" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="end" font-weight="700">ja, 178</text>
+<path d="M438 369 H710" stroke="#d0d7de"/>
+<text x="438" y="388" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">Ausfall oder Ersatzverkehr?</text>
+<text x="710" y="388" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" fill="#1f2328" text-anchor="end" font-weight="700">ja, Ausfall</text>
+<rect x="800" y="272" width="214" height="150" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="2"/>
+<text x="814" y="294" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" fill="#1f2328" text-anchor="start" font-weight="700">Entscheidung</text>
+<path d="M800 304 H1014" stroke="#d0d7de"/>
+<text x="814" y="322" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="start" font-weight="400">decision</text>
+<text x="814" y="342" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" fill="#bc4c00" text-anchor="start" font-weight="700">Ersatzverkehr prüfen</text>
+<text x="814" y="364" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#8c959f" text-anchor="start" font-weight="400">reason</text>
+<text x="814" y="381" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" xml:space="preserve"><tspan fill="#8250df" font-weight="700">Ausfall</tspan><tspan fill="#1f2328" font-weight="700"> im Abschnitt,</tspan></text>
+<text x="814" y="396" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" xml:space="preserve"><tspan fill="#bc4c00" font-weight="700">4 Linien</tspan><tspan fill="#1f2328" font-weight="700"> an </tspan><tspan fill="#1a7f37" font-weight="700">Meggen, Kreuz</tspan><tspan fill="#1f2328" font-weight="700">,</tspan></text>
+<text x="814" y="411" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" xml:space="preserve"><tspan fill="#8250df" font-weight="700">3.0 h</tspan><tspan fill="#1f2328" font-weight="700">, </tspan><tspan fill="#bc4c00" font-weight="700">ca. 30 Fahrten</tspan></text>
+<path d="M334 128 L414.0 128.0" stroke="#8250df" stroke-width="2.5"/>
+<path d="M422 128 L411.9 132.3 L411.9 123.7 z" fill="#8250df"/>
+<text x="378" y="114" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8250df" text-anchor="middle" font-weight="700">Sprachmodell</text>
+<text x="378" y="148" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#8250df" text-anchor="middle" font-weight="700">liest</text>
+<path d="M574 208 L574.0 262.0" stroke="#8250df" stroke-width="2.5"/>
+<path d="M574 270 L569.7 259.9 L578.3 259.9 z" fill="#8250df"/>
+<path d="M334 288 L414.7 322.8" stroke="#1a7f37" stroke-width="2.5"/>
+<path d="M422 326 L411.0 325.9 L414.4 318.1 z" fill="#1a7f37"/>
+<path d="M334 404 L414.4 376.6" stroke="#bc4c00" stroke-width="2.5"/>
+<path d="M422 374 L413.8 381.3 L411.0 373.2 z" fill="#bc4c00"/>
+<path d="M724 347 L790.0 347.0" stroke="#1f2328" stroke-width="2.5"/>
+<path d="M798 347 L787.9 351.3 L787.9 342.7 z" fill="#1f2328"/>
+<text x="761" y="333" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="700">Regel</text>
+<text x="761" y="367" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="700">entscheidet</text>
+</svg>
