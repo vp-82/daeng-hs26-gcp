@@ -1,6 +1,6 @@
 """Erzeugt das SVG für Lektion 4, Schritt 3, im Stil der Grafiken aus Lektion 3.
 
-Regel für Grafiken (docs/STIL.md): Beschriftungen, keine Sätze. Was erklärt werden muss,
+Regel für Grafiken (.github/STIL.md): Beschriftungen, keine Sätze. Was erklärt werden muss,
 steht im Text oder in einer Tabelle neben der Grafik."""
 
 SANS = "-apple-system, 'Segoe UI', Helvetica, Arial, 'DejaVu Sans', sans-serif"
