@@ -711,7 +711,8 @@ Deploy kurz davor). Die Codeänderung selbst hat er nicht gelesen, das Dazwische
 Schluss. Wer `hoch` sagt, stützt sich auf Wirkung und Zeitpunkt, wer `mittel` sagt, darauf,
 dass die Ursache nur erschlossen ist. Wichtiger als der Wert ist, dass der Schluss in
 `schluesse` steht und nicht in `fakten`. Das ist die Regel aus dem Schema, und sie ist es,
-die ein Mensch nachprüfen kann.
+die ein Mensch nachprüfen kann. Was dem Agenten fehlt, ist ein Werkzeug für den Code selbst.
+Die dritte Übung in Schritt 11 gibt es ihm.
 
 Und der Vorschlag: In einem Probelauf während der Entwicklung schlug der Agent hier auch
 vor, die doppelten Zeilen zu bereinigen. Das wäre Handarbeit mit `DELETE` auf einer
@@ -1010,6 +1011,22 @@ die beiden Zeilen: Kategorie, Fakten, Reihenfolge der Werkzeuge. Zweimal dasselb
 gibt nicht zweimal dasselbe, das war Lektion 3, Schritt 4. Die Kategorie sollte gleich sein,
 der Weg dorthin ist es nicht immer. Das ist der Grund, warum eine Regel auf `category`
 schauen könnte und nicht auf `cause`.
+
+**Dritte Übung: das fehlende Werkzeug.** In Schritt 8 hat der Agent die Wirkung der
+Codeänderung gelesen und den Zeitpunkt, die Änderung selbst nicht, dafür hat er kein
+Werkzeug. Wenn ein Fakt fehlt, schreibt man nicht einen strengeren Prompt, man gibt dem
+Agenten ein Werkzeug. Jeder Deploy aus dem Quellcode legt das Archiv des Quellcodes im
+Bucket `PROJEKT-ID_cloudbuild` ab, und `list_builds` nennt den Pfad. Schreibe ein Werkzeug
+`get_source_diff(job_name)`, das die Archive der letzten zwei erfolgreichen Builds eines
+Jobs holt, entpackt und den Unterschied der Textdateien als Unified Diff zurückgibt,
+höchstens hundert Zeilen. Die drei Regeln aus Schritt 3 gelten: nur die Jobs der Pipeline,
+knapp, kein Absturz. Dann: `triage-sa` die Rolle Storage Object Viewer auf diesem Bucket
+geben, das Werkzeug in `ALL` eintragen, `triage` neu deployen, `--selftest`, und die Triage
+für die Execution aus Schritt 8 nochmals starten. Vergleiche die zwei Zeilen in
+`ops.vorfaelle`: Die Codeänderung steht jetzt in `fakten`, mit der Zeile aus dem Diff, und
+die Konfidenz ist `hoch` ohne Diskussion. Eine Musterlösung liegt in
+`referenz/agent/get_source_diff.py`, lies sie erst, wenn deine Fassung läuft oder nicht
+laufen will.
 
 ---
 
