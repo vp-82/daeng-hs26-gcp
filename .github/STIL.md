@@ -37,7 +37,9 @@ fünf Minuten gelesen, höchstens rund 150 Zeilen.
 Läuft ein Programm durch mehrere Lektionen, wie dbt, darf der Exkurs tiefer gehen. Dann
 folgen nach dem Beispiel Abschnitte zum Nachschlagen, jeder mit einer Tabelle und einer
 Spalte "Im Kurs", und ein Abschnitt mit einer Zeile pro Lektion. Der erste Absatz sagt, bis
-wohin man für die erste Lektion lesen muss. Höchstens rund 300 Zeilen.
+wohin man für die erste Lektion lesen muss. Ein Abschnitt zum Nachschlagen darf das Beispiel
+um ein Stück erweitern: eingeleitet mit **Im Beispiel**, mit dem geänderten Code und der
+Ausgabe aus dem Probelauf. Höchstens rund 450 Zeilen.
 
 Ein Exkurs erklärt einen Begriff vollständig genug, dass er später nicht korrigiert werden
 muss. "Ein dbt-Modell ist eine Datei mit einem `SELECT`" ist zu kurz, wenn zum dbt-Modell

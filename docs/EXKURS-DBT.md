@@ -2,7 +2,8 @@
 
 Hintergrund zu dbt. Es kommt in [Lektion 2](LEKTION-2.md) dazu und bleibt bis Lektion 5. Die
 Abschnitte bis und mit "Was dbt daraus macht" genügen für Lektion 2. Der Rest ist zum
-Nachschlagen, wenn ein Begriff in einer späteren Lektion auftaucht.
+Nachschlagen, wenn ein Begriff in einer späteren Lektion auftaucht. Vier dieser Abschnitte
+erweitern das Beispiel um je ein Stück.
 
 ## Wozu
 
@@ -53,7 +54,7 @@ erfüllen muss.
 ## Ein Beispiel
 
 Eine verkleinerte Fassung dessen, was in Lektion 2 entsteht: zwei dbt-Modelle auf der
-Rohtabelle `raw.trips`, die hier fünf Fahrten enthält.
+Rohtabelle `raw.trips`, die hier fünf Fahrten auf zwei Linien enthält.
 
 ```mermaid
 flowchart LR
@@ -150,10 +151,10 @@ Die Ausgabe von `dbt build`, gekürzt. Auf jedes dbt-Modell folgen seine Tests, 
 kommt das nächste:
 
 ```
-1 of 4 OK created sql table model main.stg_trips ............................... [OK in 0.13s]
-2 of 4 PASS not_null_stg_trips_trip_id ......................................... [PASS in 0.05s]
-3 of 4 PASS unique_stg_trips_trip_id ........................................... [PASS in 0.03s]
-4 of 4 OK created sql table model main.trips_per_route ......................... [OK in 0.04s]
+1 of 4 OK created sql table model main.stg_trips ............................... [OK in 0.10s]
+2 of 4 PASS not_null_stg_trips_trip_id ......................................... [PASS in 0.04s]
+3 of 4 PASS unique_stg_trips_trip_id ........................................... [PASS in 0.02s]
+4 of 4 OK created sql table model main.trips_per_route ......................... [OK in 0.03s]
 Done. PASS=4 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=4
 ```
 
@@ -182,6 +183,38 @@ Abfrage bleibt dieselbe.
 | `incremental` | eine Tabelle, die bei jedem Durchlauf nur um neue Zeilen ergänzt wird | wenn das Neubauen teuer ist | `int_alerts_extracted` in Lektion 3: Das Sprachmodell liest jede Meldung nur einmal. |
 | `ephemeral` | nichts. dbt setzt die Abfrage in jedes dbt-Modell ein, das sie benutzt. | Zwischenschritte, die niemand abfragt | nicht benutzt |
 
+**Im Beispiel** wird `stg_trips` inkrementell. Die erste Zeile ist Konfiguration in der
+SQL-Datei. Sie geht der Einstellung in `dbt_project.yml` vor:
+
+```sql
+{{ config(materialized='incremental') }}
+
+select
+    trip_id,
+    route_id
+from {{ source('raw', 'trips') }}
+{% if is_incremental() %}
+where trip_id not in (select trip_id from {{ this }})
+{% endif %}
+```
+
+`{{ this }}` steht für die Tabelle, die das dbt-Modell selbst baut. Den Teil zwischen
+`{% if %}` und `{% endif %}` lässt dbt weg, solange es diese Tabelle noch nicht gibt. Dann
+kommt in den Rohdaten eine sechste Fahrt dazu, auf einer neuen Linie `r3`. Die übersetzte
+Abfrage im nächsten Durchlauf, ohne Leerzeilen:
+
+```sql
+select
+    trip_id,
+    route_id
+from "exkurs"."raw"."trips"
+where trip_id not in (select trip_id from "exkurs"."main"."stg_trips")
+```
+
+Die Abfrage liefert nur die neue Fahrt, und `stg_trips` hat danach sechs Zeilen. Nach
+demselben Muster geht in Lektion 3 eine Meldung, die schon ausgewertet ist, nicht noch einmal
+an das Sprachmodell.
+
 ## Schichten
 
 Ein dbt-Projekt ordnet seine dbt-Modelle in Schichten. Jede Schicht hat eine Aufgabe, und
@@ -197,6 +230,51 @@ Kurs ist jede Schicht ein Dataset in BigQuery.
 Der Nutzen zeigt sich bei einem Fehler: Ein falscher Typ fällt im Staging auf, eine falsche
 Regel im Intermediate, und der Mart bleibt eine kurze, lesbare Abfrage.
 
+**Im Beispiel** kommt jedes dbt-Modell in den Ordner seiner Schicht, `models/staging/` und
+`models/marts/`. In `dbt_project.yml` bekommt jeder Ordner ein Schema. In BigQuery ist das
+Schema das Dataset:
+
+```yaml
+models:
+  exkurs:
+    +materialized: table
+    staging:
+      +schema: staging
+    marts:
+      +schema: marts
+```
+
+dbt hängt diesen Namen an das Schema aus dem Profil an, im Probelauf `main`:
+
+```
+1 of 4 OK created sql incremental model main_staging.stg_trips ................. [OK in 0.13s]
+4 of 4 OK created sql table model main_marts.trips_per_route ................... [OK in 0.06s]
+```
+
+Ein Makro mit dem festen Namen `generate_schema_name` ersetzt diese Regel. Mit der Datei
+`macros/generate_schema_name.sql` gilt der Name aus `dbt_project.yml` allein:
+
+```sql
+{% macro generate_schema_name(custom_schema_name, node) -%}
+    {%- if custom_schema_name is none -%}
+        {{ target.schema }}
+    {%- else -%}
+        {{ custom_schema_name | trim }}
+    {%- endif -%}
+{%- endmacro %}
+```
+
+Derselbe Befehl danach:
+
+```
+1 of 4 OK created sql incremental model staging.stg_trips ...................... [OK in 0.11s]
+4 of 4 OK created sql table model marts.trips_per_route ........................ [OK in 0.05s]
+```
+
+Darum hat auch das dbt-Projekt im Kurs ein Makro mit diesem Namen. Die Tabellen in
+`main_staging` und `main_marts` bleiben stehen: dbt löscht keine Tabelle, auch nicht die
+eines dbt-Modells, das es an diesem Ort nicht mehr gibt.
+
 ## Tests
 
 | Art | Wo sie steht | Was du schreibst | Im Kurs |
@@ -211,6 +289,30 @@ Regel im Intermediate, und der Mart bleibt eine kurze, lesbare Abfrage.
   Workflow in Lektion 2 oder der Task in Lektion 5.
 - Ein Test kann auf Warnen gestellt sein (`severity: warn`). Dann meldet dbt `WARN` und baut
   weiter. In Lektion 3 warnt so der Test `assert_extracted_stations_exist`.
+
+**Im Beispiel** kommt ein eigener Test dazu, `tests/assert_min_two_trips_per_route.sql`. Eine
+Linie mit einer einzigen Fahrt ist verdächtig, aber nicht falsch. Darum warnt der Test nur:
+
+```sql
+{{ config(severity='warn') }}
+
+select
+    route_id,
+    n_trips
+from {{ ref('trips_per_route') }}
+where n_trips < 2
+```
+
+Seit der sechsten Fahrt gibt es die Linie `r3` mit einer Fahrt. Die Abfrage liefert diese
+Zeile, und dbt meldet sie, ohne zu scheitern:
+
+```
+5 of 5 WARN 1 assert_min_two_trips_per_route ................................... [WARN 1 in 0.01s]
+Done. PASS=4 WARN=1 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=5
+```
+
+Ohne die erste Zeile der Datei steht dort `FAIL 1` und `ERROR=1`, und dbt endet mit einem
+Fehler.
 
 ## Das dbt-Projekt
 
@@ -229,6 +331,70 @@ Das dbt-Projekt sagt, was gebaut wird. Das Profil sagt, wo. Darum läuft dasselb
 in Lektion 5 unverändert in einem zweiten Google-Cloud-Projekt: Nur `DBT_PROJECT` hat dort
 einen anderen Wert.
 
+**Im Beispiel** kommt ein Seed dazu, `seeds/linien.csv`, mit dem Namen jeder Linie:
+
+```csv
+route_id,route_name
+r1,Linie 1
+r2,Linie 2
+r3,Linie 3
+```
+
+Der Mart liest den Seed mit `ref()`, wie ein dbt-Modell:
+
+```sql
+select
+    route_id,
+    route_name,
+    count(*) as n_trips
+from {{ ref('stg_trips') }}
+left join {{ ref('linien') }} using (route_id)
+group by route_id, route_name
+```
+
+Die Ausgabe von `dbt build` am Ende, gekürzt. Der Seed hat kein eigenes Schema und liegt
+darum im Schema aus dem Profil:
+
+```
+1 of 6 OK created sql incremental model staging.stg_trips ...................... [OK in 0.12s]
+2 of 6 OK loaded seed file main.linien ......................................... [INSERT 3 in 0.05s]
+5 of 6 OK created sql table model marts.trips_per_route ........................ [OK in 0.08s]
+6 of 6 WARN 1 assert_min_two_trips_per_route ................................... [WARN 1 in 0.01s]
+Done. PASS=5 WARN=1 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=6
+```
+
+Aus zwei SQL-Dateien ist ein dbt-Projekt mit den Ordnern geworden, die auch `transform/` im
+Kurs hat:
+
+```mermaid
+flowchart LR
+  R["raw.trips<br/>Rohtabelle, 6 Zeilen"]
+  L["linien<br/>Seed, 3 Zeilen"]
+  S["stg_trips<br/>inkrementell, 2 Tests"]
+  M["trips_per_route<br/>3 Zeilen"]
+  T["assert_min_two_trips_per_route<br/>eigener Test, warnt"]
+  R --> S --> M --> T
+  L --> M
+```
+
+```
+exkurs/
+├── dbt_project.yml
+├── profiles.yml
+├── macros/
+│   └── generate_schema_name.sql
+├── models/
+│   ├── schema.yml
+│   ├── staging/
+│   │   └── stg_trips.sql
+│   └── marts/
+│       └── trips_per_route.sql
+├── seeds/
+│   └── linien.csv
+└── tests/
+    └── assert_min_two_trips_per_route.sql
+```
+
 ## Befehle
 
 | Befehl | Was er tut |
@@ -238,6 +404,7 @@ einen anderen Wert.
 | `dbt test` | führt nur die Tests aus |
 | `dbt compile` | übersetzt die Vorlagen in SQL, ohne etwas zu bauen. Das Ergebnis liegt unter `target/compiled/`. |
 | `--select NAME` | beschränkt einen Befehl auf ein dbt-Modell. Mit `--select NAME+` kommt alles dazu, was darauf aufbaut. |
+| `--full-refresh` | baut inkrementelle Tabellen ganz neu, ohne den Teil in `is_incremental()` |
 
 ## dbt im Kurs
 
